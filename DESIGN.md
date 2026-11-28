@@ -1,6 +1,6 @@
 # Design v2: can a frozen language model improve its own notes?
 
-Status: **rung 0 passes; rung 1 has development results and a frozen held-out plan (below).** Version 1 was reviewed adversarially by a second model (GPT-6.2 Astra) and against the neuroscience literature; the changes are listed at the end.
+Status: **rung 0 passes; rung 1 has its held-out result; rung 2 as designed did not pass on development data; a no-training variant found afterwards has a frozen held-out plan ('Rung 1b', below). Results are logged in FINDINGS.md.** Version 1 was reviewed adversarially by a second model (GPT-6.2 Astra) and against the neuroscience literature; the changes are listed at the end.
 
 ## The question
 
@@ -193,6 +193,61 @@ device-specific generator in that run (since changed to a CPU generator). The ba
 batch-1 path to 7e-5 nats. `experiments/compare_runs.py` reproduces these checks from the saved files.
 
 Whatever the held-out run shows, the next step is rung 2, as stated in the decision rules below.
+
+## Rung 1b: frozen plan for the held-out run of the layers 14–17 nap
+
+Written and committed before any item of this run was generated or scored. The development results it rests on are
+in `FINDINGS.md`, sections 5 to 5e.
+
+**What is being tested.** No training. After every 256-token window, re-run layers 14–17 over the window with two
+half-steps each, carry the result up through layers 18–27, and replace the stored keys and values of layers 15–27
+for that window with what those layers now write (write 1.0, windows napped in reading order, each against the
+already-rewritten history). `experiments/ablate.py`, configuration `nap14-17`, arm `nap_all`.
+
+**How it was chosen.** On template A development items only: 23 variants on seed 1, then seed 2 (where layers 14–17
+were first tried), then seed 3 with the claim stated in advance. Template B was added afterwards and looked at on
+500 development items (seeds 5 and 6) with no change to the method.
+
+**Items.** `--split test` (WikiText-2 test text, the held-out half of the name set), 8 windows, 6 facts, confusable
+names, as in rung 1.
+
+| Set | Template | Seed | Items |
+|---|---|---:|---:|
+| 1 | A (`The code word for the {name} archive is {word}.`) | 2 | 1,000 |
+| 2 | B (`{name} keeps a {word} in the locked room.`) | 3 | 1,000 |
+
+Test seed 1, template A, was used by the rung-1 held-out run and is not reused. Run once.
+
+**Arms.** `--configs heldout`: `nap14-17`; its three size-matched controls (`nap14-17_random`, `nap14-17_renorm`,
+`nap14-17_rescale`); `default` (layers 12–15, the rung-1 design) and `nap15-18` for reading. Each on every window
+and on the fact's window alone.
+
+**Primary measure.** Paired change in answer log-probability, nap on every window, 95% bootstrap interval over items.
+
+**Claims and what would support them.**
+
+| Claim | Supported if the lower bound is above zero for |
+|---|---|
+| H1. On template A the nap raises recall | `nap14-17` minus the untouched model, set 1 |
+| H2. On template A that is not an edit-size effect | `nap14-17` minus each of the three controls, set 1 |
+| H3. On template B the nap raises recall | `nap14-17` minus the untouched model, set 2 |
+| H4. On template B that is not an edit-size effect | `nap14-17` minus each of the three controls, set 2 |
+
+"A training-free nap after every window improves recall of planted facts" needs H1 to H4. H1 and H2 without H3 and
+H4 would mean the effect is tied to one sentence shape.
+
+Development predicts all four hold, with the gain on template B about a third of the gain on template A
+(+0.047 against +0.078 and +0.124), and accuracy up by 3 to 4 points on both.
+
+**Secondary, reported but not used for the claims:** accuracy among the 20 words; margin over the best other
+planted word; the split by the window that holds the fact; every arm on the fact's window alone; `default` and
+`nap15-18`.
+
+**Not claimed whatever the outcome:** that keys carry the gain, that layers 12–15 hurt, or that a nap on a single
+window helps beyond a length-only edit. Development showed each of these on template A and not on template B.
+
+**Precision and hardware.** Colab T4, half precision, final norm and output head in float32, as validated for rung 1.
+`tests/test_ablate.py` (float32) must pass on the VM before the run.
 
 ## What this will not do
 

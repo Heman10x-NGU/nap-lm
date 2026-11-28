@@ -61,9 +61,14 @@ Development data only, so read these as leads. Details and full tables are in [F
   items, with the claim committed beforehand: +0.124 nats [+0.087, +0.161] and +3.5 accuracy points [+1.0, +6.0].
   It beats a random edit of the same size (by 0.195), a length-only edit (by 0.103) and a rescale (by 0.141).
   Layers 16–19 also hold on three sets of items (+0.053, +0.043, +0.067).
-- **Warning: it may not carry over to other wording.** On a second fact template with different answer words, the
-  first 100 items show no clear gain (+0.010 nats, interval [−0.051, +0.072]). A 400-item run on that template is
-  in progress. Until it is read, treat the result above as specific to one template, one model and development items.
+- **It carries over to a second fact template, at about a third of the size.** Different wording, 20 different
+  answer words, 400 development items: +0.047 nats [+0.011, +0.084] and +4.0 accuracy points [+1.2, +6.8], again
+  beating all three size-matched controls.
+- **Most of the explanation does not carry over.** On the second template the original layers 12–15 design also
+  helps, keys alone do not carry the gain, and a nap on a single chunk does no better than a length-only edit.
+  Only "layers 14–17 on every chunk beats the untouched model and its controls" holds on both.
+- **Next:** a held-out run on both templates, 1,000 fresh items each. Its plan is frozen in
+  [DESIGN.md](DESIGN.md), "Rung 1b".
 
 ## How we will know
 

@@ -299,11 +299,61 @@ a harder task for this model than A (about 74%).
 - **On the fact's window alone it is not positive** (−0.029), where template A gave +0.17 to +0.20.
 - 100 items is too few to say more. It is enough to say the template A result should not be assumed to carry over.
 
-A 400-item run on template B (seed 6) with the full set of variants and controls is the next entry.
-**Status: running when this was written.** No held-out run is planned until it is read.
+The 400-item run on template B is the next entry.
 
 Files: `results/dev/ablate/items_seed5_B.jsonl`, `run_seed5_B.json`, `report_seed5_B.md`.
 Rebuild: `python experiments/ablate.py report --seed 5 --template B`.
+
+### 5e. Template B at 400 items: the every-window gain carries over, most of the rest does not (development, seed 6)
+
+400 validation items of template B (seed 6), `--configs heldout` as it stood then (nine variants). Base accuracy
+48.8%, log p −1.886.
+
+| Variant, template B | Every window: answer | 95% CI | Margin | Accuracy (pp) | Fact in windows 0–4 | Fact in windows 5–7 | Fact's window only: answer | 95% CI | Accuracy (pp) |
+|---|---:|---|---:|---|---:|---:|---:|---|---|
+| default (layers 12–15) | +0.0685 | [+0.025, +0.112] | −0.024 | +2.8 [+0.0, +5.5] | +0.049 | +0.099 | +0.1039 | [+0.070, +0.139] | +5.2 [+3.0, +7.8] |
+| **nap layers 14–17** | **+0.0470** | [+0.011, +0.084] | +0.078 | +4.0 [+1.2, +6.8] | −0.005 | +0.129 | +0.0218 | [−0.007, +0.051] | +2.2 [+0.0, +4.8] |
+| nap layers 14–17, K only | +0.0205 | [−0.009, +0.050] | +0.053 | +3.0 [+0.5, +5.8] | −0.024 | +0.092 | −0.0486 | [−0.075, −0.022] | +0.8 [−1.5, +3.0] |
+| nap layers 15–18 | +0.0532 | [+0.013, +0.093] | +0.060 | +3.2 [+0.2, +6.2] | −0.023 | +0.174 | −0.0015 | [−0.031, +0.029] | +2.5 [+0.5, +4.8] |
+| nap layers 16–19 | +0.0114 | [−0.018, +0.041] | −0.004 | +2.5 [+0.0, +5.0] | −0.017 | +0.057 | −0.0580 | [−0.083, −0.032] | −0.5 [−2.5, +1.5] |
+| nap layers 16–19, K only | +0.0109 | [−0.014, +0.036] | +0.010 | +1.8 [−0.5, +4.0] | −0.015 | +0.051 | −0.1213 | [−0.146, −0.097] | −2.0 [−4.0, +0.0] |
+| control: random edit, size of the 14–17 nap | −0.0297 | [−0.067, +0.007] | −0.034 | +2.2 [−0.5, +5.0] | −0.049 | +0.000 | +0.0119 | [−0.016, +0.039] | +1.0 [−1.2, +3.2] |
+| control: old direction, 14–17 candidate's length | −0.0101 | [−0.037, +0.016] | +0.002 | +0.5 [−1.8, +2.8] | −0.009 | −0.012 | +0.0990 | [+0.077, +0.122] | +4.2 [+2.0, +6.5] |
+| control: one rescale per layer, 14–17 | −0.0250 | [−0.031, −0.019] | −0.016 | +0.5 [−0.5, +1.5] | −0.023 | −0.029 | +0.0133 | [+0.008, +0.019] | +1.2 [+0.2, +2.5] |
+
+Layers 14–17 on every window against its controls, template B: random +0.077 [+0.024, +0.131]; length-only
++0.057 [+0.016, +0.099]; rescale +0.072 [+0.034, +0.111].
+
+What carries over from template A, and what does not:
+
+| Statement | Template A (seeds 1–3) | Template B (seed 6) |
+|---|---|---|
+| Layers 14–17 on every window beats the untouched model | yes: +0.078, +0.124 | **yes, smaller**: +0.047 [+0.011, +0.084] |
+| …and beats all three size-matched controls | yes (seed 3) | **yes** |
+| …accuracy | +3.5 points, twice | +4.0 points [+1.2, +6.8] |
+| Layers 12–15 on every window hurts | yes: −0.113, −0.162, −0.087 | **no: it helps**, +0.069 [+0.025, +0.112] |
+| Keys carry the gain | yes | **no**: K only is +0.021, interval includes zero |
+| Layers 16–19 on every window helps | yes, three times | **no**: +0.011, interval includes zero |
+| A nap on the fact's window alone helps, beyond a length-only edit | yes | **no**: +0.022, and the length-only edit gives +0.099 |
+| The gain is spread over all window positions | yes on seed 3 | **no**: all of it is with the fact in windows 5–7 (+0.129 against −0.005) |
+
+- **One statement survives both templates:** napping layers 14–17 on every window raises recall and beats a
+  random edit, a length-only edit and a rescale of the same size. It is the only variant for which this is true
+  on both. The size of the gain is roughly a third on template B of what it is on A.
+- **The mechanism story from template A does not survive.** "The damage is in the values at layers 13–15" and
+  "the keys carry it" describe template A, not napping in general. On template B the original design helps.
+- **The single-window result of rung 1 looks template-specific too.** On B a length-only edit of the fact's
+  window does better than the nap.
+- The 100-item look in 5d (+0.010) was inside this run's interval; it was simply too small to see +0.047.
+
+Files: `results/dev/ablate/items_seed6_B.jsonl`, `run_seed6_B.json`, `report_seed6_B.md`.
+Rebuild: `python experiments/ablate.py report --seed 6 --template B`.
+
+### 5f. Held-out run of the layers 14–17 nap
+
+Plan frozen in `DESIGN.md`, "Rung 1b", before any of its items was generated or scored.
+
+**Status: plan committed; run in progress when this was written.** Results will be added here whatever they show.
 
 ## 6. Outside review (Gemini 4 Neon, 2026-11-28)
 
@@ -324,8 +374,9 @@ Its account of the weight-space-programming papers has not been re-read here and
 
 ## 7. Open items
 
-- Read the 400-item template B run (section 5d) before any held-out run. If the effect is specific to
-  template A, find out what about A it depends on (where the answer word sits, the wording, the words).
+- Section 5f, the held-out run.
+- Why the two templates differ: where the answer word sits in the sentence, the question ending in "a", base
+  accuracy (74% against 49%), or the words. Not yet looked at.
 - Finish the tuned control of section 4 (`results/rung2/logs/chain2.sh`), run test f and the literal re-read.
 - If gates are trained again: one scalar per head (or V only / K only) so the rotary pairs stay intact; a training
   target that contains recall, not only prose.

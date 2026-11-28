@@ -80,7 +80,8 @@ CONFIGS = {
 CONFIRM3 = ("default,nap16-19,nap14-17,nap16-19_K,nap14-17_random,nap14-17_renorm,nap14-17_rescale,nap14-17_K,"
             "nap14-17_V,nap13-16,nap15-18")
 # The held-out run (--split test). Its plan, claims and sample sizes are frozen in DESIGN.md, "Rung 1b".
-HELDOUT = "default,nap14-17,nap14-17_random,nap14-17_renorm,nap14-17_rescale,nap14-17_K,nap16-19,nap16-19_K,nap15-18"
+HELDOUT = "default,nap14-17,nap14-17_random,nap14-17_renorm,nap14-17_rescale,nap15-18"
+# (the development run on template B, seed 6, used an earlier nine-variant version of this list)
 # The check on fresh validation items (seed 2). Stated before that run: the claim under test is that "nap16-19",
 # napping on every window, raises the answer log-probability (lower bound above zero); the rest are for reading.
 CONFIRM = ("default,K_only,indep_K,commit16-27,nap16-19,nap16-19_K,nap16-19_V,nap16-19_indep,nap14-17,nap18-21,"
