@@ -6,3 +6,7 @@ refs/
 # superseded draft
 DESIGN-v1.md
 *.log
+# interrupted or superseded runs
+results/colab_val/
+results/dev/arms/*_extra.*
+experiments/config_dev_extra.json

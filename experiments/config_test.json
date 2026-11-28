@@ -1,0 +1,14 @@
+{
+ "n_windows": 8,
+ "n_facts": 6,
+ "confusable": true,
+ "writes": [
+  0.25,
+  1.0
+ ],
+ "control_writes": [
+  0.25,
+  1.0
+ ],
+ "chosen_on": "development items only (validation split): difficulty from the 100-item grid, write values from the 200-item arms run. Primary write is 1.0. See DESIGN.md, 'Rung 1: frozen plan'."
+}

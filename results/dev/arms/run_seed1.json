@@ -1,0 +1,47 @@
+{
+ "config": {
+  "n_windows": 8,
+  "n_facts": 6,
+  "confusable": true,
+  "writes": [
+   0.05,
+   0.25,
+   1.0
+  ],
+  "chosen_on": "difficulty grid, 100 validation items per setting, seed 0: base accuracy among 20 words 69% [60, 78]"
+ },
+ "split": "validation",
+ "seed": 1,
+ "arms": [
+  "nap_fact",
+  "nap_other",
+  "random",
+  "rescale",
+  "nap_fact_undamped"
+ ],
+ "words": [
+  "lamp",
+  "river",
+  "apple",
+  "chair",
+  "horse",
+  "stone",
+  "candle",
+  "mirror",
+  "garden",
+  "window",
+  "bottle",
+  "ribbon",
+  "tiger",
+  "pencil",
+  "basket",
+  "anchor",
+  "rocket",
+  "violin",
+  "carpet",
+  "feather"
+ ],
+ "model": "Qwen/Qwen3-0.6B-Base",
+ "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+ "window": 256
+}

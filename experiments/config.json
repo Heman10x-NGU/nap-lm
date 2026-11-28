@@ -1,0 +1,7 @@
+{
+ "n_windows": 8,
+ "n_facts": 6,
+ "confusable": true,
+ "writes": [0.05, 0.25, 1.0],
+ "chosen_on": "difficulty grid, 100 validation items per setting, seed 0: base accuracy among 20 words 69% [60, 78]"
+}

@@ -2,7 +2,7 @@
 
 **Can a frozen language model improve its own notes by re-reading what it just read?**
 
-Status: a reviewed design. No experiment has been run yet. Results will be added here whatever they show.
+Status: the wiring tests pass, the no-training test has development results, and its held-out run is frozen in [DESIGN.md](DESIGN.md). Results will be written up here whatever they show.
 
 ## The idea in plain words
 

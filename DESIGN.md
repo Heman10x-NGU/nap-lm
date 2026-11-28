@@ -1,6 +1,6 @@
 # Design v2: can a frozen language model improve its own notes?
 
-Status: **design only. Nothing in this document has been run.** Version 1 was reviewed adversarially by a second model (GPT-6.2 Astra) and against the neuroscience literature; the changes are listed at the end.
+Status: **rung 0 passes; rung 1 has development results and a frozen held-out plan (below).** Version 1 was reviewed adversarially by a second model (GPT-6.2 Astra) and against the neuroscience literature; the changes are listed at the end.
 
 ## The question
 
@@ -138,6 +138,61 @@ Gain = baseline loss − intervention loss, or accuracy difference on planted fa
 | 3 | at least 0.002 nats over trained gates, lower bound above zero | otherwise report and stop |
 
 Sample size: for a paired difference `d` with per-document standard deviation `s`, about `(2.8·s/d)²` documents. With `s = 0.02` nats that is 126 documents for 0.005 nats and 784 for 0.002. `s` is estimated on development data first. One context length is declared primary (2,048). Development and held-out halves are split by source as well as by date, and the held-out half is opened once.
+
+## Rung 1: frozen plan for the held-out run
+
+Written and committed before any held-out item was generated or scored. The development results it rests on are
+in `results/dev/` and are summarised here only so the plan can be read on its own.
+
+**What development showed (200 items, validation split, no training).** Change in the log-probability of the right
+answer against the untouched model, at write 1.0:
+
+| Arm | Change (nats) | 95% interval |
+|---|---:|---|
+| Nap on the fact's window | +0.042 | [+0.000, +0.083] |
+| Nap on a fact-free window | +0.002 | [−0.001, +0.005] |
+| Nap on a different fact's window | −0.023 | [−0.041, −0.005] |
+| Random edit, same size | −0.006 | [−0.048, +0.036] |
+| Rescale, one factor per layer | −0.016 | [−0.022, −0.010] |
+| Keep direction, copy the nap's length per vector | −0.022 | [−0.049, +0.005] |
+| Undamped nap | −0.030 | [−0.187, +0.108] |
+| **Nap on every window, in order** | **−0.113** | [−0.175, −0.053] |
+
+Two arms were added after the first development pass and before this plan: the per-vector length control, because
+"the nap only makes those tokens louder" would have explained a selective gain, and the nap on every window,
+because that is what a sleeping model actually does.
+
+**Held-out run.** 1,000 items from the `test` split, seed 1, `experiments/config_test.json`: 8 windows, 6 facts,
+confusable names, every arm at write 0.25 and 1.0. Run once.
+
+**Primary measure.** Paired change in answer log-probability at write 1.0, 95% bootstrap interval over items.
+
+**Claims and what would support them.**
+
+| Claim | Supported if, at write 1.0 |
+|---|---|
+| A. A nap raises recall of the napped fact | nap-on-fact minus base has a lower bound above zero |
+| B. That gain is specific and not explained by a cheaper edit | nap-on-fact minus each of: fact-free window, different fact's window, random, rescale, per-vector length, all have lower bounds above zero |
+| C. Napping as a model would use it helps | nap-on-every-window minus base has a lower bound above zero |
+
+Development predicts A and B borderline and C false (napping on every window lowers recall). "Sleep with no
+training improves this model's memory" needs C. A and B without C would mean a nap raises the salience of whatever
+was napped, which is a different and smaller thing.
+
+**Secondary, reported but not used for the claims:** accuracy among the 20 words; the target's margin over the
+best competing planted word; the same arms at write 0.25; the undamped writer.
+
+**Sanity arms** must match base to float rounding on every item.
+
+**Precision and hardware.** The held-out run uses a Colab T4 in half precision with the arms of each item batched,
+and reads the output head in float32. Checked on the 200 development items against float32 on the same GPU: every
+arm's mean change agrees within 0.0007 nats, and per-item changes correlate above 0.99 for every arm at write 0.25
+and 1.0 whose effect is larger than the half-precision noise (about 0.004 nats per item). Float32 on the T4 agrees
+with float32 on the GTX 1660 Ti to 4e-5 nats on every arm except the random edit, whose noise came from a
+device-specific generator in that run (since changed to a CPU generator). The batched path agrees with the
+batch-1 path to 7e-5 nats. `experiments/compare_runs.py` reproduces these checks from the saved files.
+
+Whatever the held-out run shows, the next step is rung 2, as stated in the decision rules below.
 
 ## What this will not do
 
