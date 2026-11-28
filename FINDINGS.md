@@ -351,9 +351,47 @@ Rebuild: `python experiments/ablate.py report --seed 6 --template B`.
 
 ### 5f. Held-out run of the layers 14–17 nap
 
-Plan frozen in `DESIGN.md`, "Rung 1b", before any of its items was generated or scored.
+Plan frozen in `DESIGN.md`, "Rung 1b", at commit `525a3a3`, before any of its items was generated or scored. The
+VM cloned the repository at that commit, and `tests/test_ablate.py` passed there (worst difference 9.3e-6 nats)
+before each set.
 
-**Status: plan committed; run in progress when this was written.** Results will be added here whatever they show.
+#### Set 1: template A, test split, seed 2, 1,000 items (held-out)
+
+Base accuracy 73.7%, log p −1.527. Run time 4,349 s (4.3 s per item, 13 rows).
+
+| Claim | Result | Holds |
+|---|---|---|
+| H1. Nap layers 14–17 on every window beats the untouched model | +0.0896 [+0.066, +0.113] | **yes** |
+| H2. …beats a random edit of the same size | +0.1395 [+0.108, +0.172] | **yes** |
+| H2. …beats old direction with the candidate's length | +0.0670 [+0.041, +0.093] | **yes** |
+| H2. …beats one rescale per layer | +0.1050 [+0.081, +0.130] | **yes** |
+
+| Arm | Every window: answer | 95% CI | Margin | Accuracy (pp) | Fact in windows 0–4 | Fact in windows 5–7 | Fact's window only: answer | 95% CI | Accuracy (pp) |
+|---|---:|---|---:|---|---:|---:|---:|---|---|
+| default (layers 12–15) | −0.1229 | [−0.151, −0.095] | −0.290 | −2.9 [−4.4, −1.4] | −0.048 | −0.255 | +0.0770 | [+0.059, +0.096] | +1.6 [+0.4, +2.8] |
+| **nap layers 14–17** | **+0.0896** | [+0.066, +0.113] | +0.076 | +1.1 [−0.4, +2.6] | +0.078 | +0.110 | +0.1626 | [+0.141, +0.185] | +4.1 [+2.8, +5.5] |
+| nap layers 15–18 | +0.0971 | [+0.075, +0.121] | +0.085 | +1.8 [+0.4, +3.2] | +0.080 | +0.127 | +0.1513 | [+0.130, +0.174] | +4.4 [+3.0, +5.8] |
+| control: random edit | −0.0499 | [−0.076, −0.025] | −0.068 | −1.4 [−3.0, +0.2] | −0.050 | −0.050 | −0.0125 | [−0.031, +0.006] | +0.5 [−0.8, +1.8] |
+| control: length only | +0.0225 | [+0.004, +0.041] | +0.047 | +1.3 [+0.0, +2.6] | +0.014 | +0.037 | +0.1322 | [+0.115, +0.150] | +3.3 [+2.0, +4.7] |
+| control: rescale | −0.0155 | [−0.019, −0.012] | −0.011 | −0.3 [−0.8, +0.2] | −0.015 | −0.016 | +0.0215 | [+0.018, +0.024] | +0.5 [+0.0, +1.1] |
+
+- **H1 and H2 hold on held-out items.** The nap raises the log-probability of the right answer by 0.090 nats and
+  beats every size-matched control on that measure.
+- **The accuracy prediction missed.** The plan predicted +3 to +4 points; the held-out value is
+  +1.1 [−0.4, +2.6], an interval that includes zero. On accuracy the nap is not distinguishable from the
+  length-only control (+1.3 [+0.0, +2.6]). The gain is in confidence, not in how often the top word is right.
+- **The rung-1 design fails again on new held-out items** (−0.123; rung 1 measured −0.120 on a different seed).
+  Layers 14–17 minus layers 12–15, every window: +0.213 [+0.181, +0.245].
+- **Most of the single-window gain is length.** The length-only edit on the fact's window gives +0.132; the nap
+  +0.163; the nap's lead over it is +0.030 [+0.010, +0.052].
+- Layers 15–18 (secondary) are indistinguishable from 14–17 on every window (+0.008 [−0.005, +0.020]).
+
+Files: `results/test/ablate/items_seed2.jsonl`, `run_seed2.json`, `report_seed2.md`.
+Rebuild: `python experiments/ablate.py report --split test --seed 2`.
+
+#### Set 2: template B, test split, seed 3, 1,000 items (held-out)
+
+**Status: running when this was written.**
 
 ## 6. Outside review (Gemini 4 Neon, 2026-11-28)
 

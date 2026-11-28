@@ -1,0 +1,70 @@
+{
+ "configs": {
+  "default": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0,
+   "edit": "nap"
+  },
+  "nap14-17": {
+   "lo": 14,
+   "hi": 18,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0,
+   "edit": "nap"
+  },
+  "nap14-17_random": {
+   "lo": 14,
+   "hi": 18,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0,
+   "edit": "random"
+  },
+  "nap14-17_renorm": {
+   "lo": 14,
+   "hi": 18,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0,
+   "edit": "renorm"
+  },
+  "nap14-17_rescale": {
+   "lo": 14,
+   "hi": 18,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0,
+   "edit": "rescale"
+  },
+  "nap15-18": {
+   "lo": 15,
+   "hi": 19,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0,
+   "edit": "nap"
+  }
+ },
+ "dtype": "torch.float16",
+ "n": 1000,
+ "split": "test",
+ "template": "A",
+ "device": "Tesla T4",
+ "torch": "2.14.1+cu130"
+}
