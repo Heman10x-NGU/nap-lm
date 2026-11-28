@@ -2,7 +2,7 @@
 
 **Can a frozen language model improve its own notes by re-reading what it just read?**
 
-Status: the wiring tests pass; the no-training test has its held-out result (below); training the gates on prose did not fix recall; a set of no-training variants has found where the damage comes from and one candidate that avoids it, which held up on two further sets of fresh items against size-matched controls. Every finding, with its files and the command that rebuilds it, is logged in [FINDINGS.md](FINDINGS.md).
+Status: stopped after one held-out result. With no training, re-running layers 14–17 after every chunk makes the model slightly more confident in the right answer on held-out items (+0.090 nats) and beats size-matched controls, but does not clearly make it right more often (+1.1 accuracy points, interval includes zero). The original design and the trained gates both made recall worse. A second held-out set, on different wording, was not run. Every finding, with its files and the command that rebuilds it, is in [FINDINGS.md](FINDINGS.md), including an external audit of this work (section 9).
 
 ## The idea in plain words
 
@@ -44,31 +44,48 @@ So with no training, a nap raises how loudly a chunk speaks. It does not make th
 
 All 3,000 sanity checks (a nap that changes nothing, on every item) match the untouched model to within the rounding noise of half precision (mean absolute difference 0.005 nats, mean difference below 0.0003).
 
-**How it was run.** A Colab T4 in half precision, 2.6 seconds per document for all 19 versions, 44 minutes in total. Half precision was checked first against full precision on 200 development documents: every arm's mean change agrees within 0.0007 nats. Per-document results are in `results/`, and `python experiments/report.py arms --split test --seed 1 --tag _t4fp16` rebuilds every number above without a GPU.
+**How it was run.** A Colab T4 in half precision, 2.6 seconds per document for all 19 versions, 44 minutes in total. Half precision was checked first against full precision on 200 development documents: every arm's mean change agrees within 0.0011 nats (0.0007 at full strength). Per-document results are in `results/`, and `python experiments/report.py arms --split test --seed 1 --tag _t4fp16` rebuilds every number above without a GPU.
 
-## Results so far: after the held-out run
+## What happened next
 
-Development data only, so read these as leads. Details and full tables are in [FINDINGS.md](FINDINGS.md).
+Full tables are in [FINDINGS.md](FINDINGS.md). "Development" means items used while choosing what to try, so those
+numbers run optimistic; "held-out" means fresh items scored once under a plan committed beforehand.
 
-- **Training the gates on ordinary text did not help.** 92,160 gate values trained on prose learned to write about
-  a fifth of each rewrite. Prose loss improved by 0.005 nats per token; planted-fact recall got worse by 0.107 nats,
-  the same as an untrained nap at full strength. A control with no nap gained nearly as much on prose, so even the
-  prose gain is probably not from the nap.
-- **The damage comes from rewriting the values, in layers 13–15.** Rewriting only the keys costs nothing when every
-  chunk is napped (+0.000 nats) and more than doubles the gain from napping a single chunk (+0.097 against +0.042).
-- **Letting the nap look both ways inside a chunk is far worse** (−0.41 nats). A frozen model has never read that way.
-- **Re-running layers 14–17 in place of 12–15 makes every-chunk napping help, with no training.** On 400 fresh
-  items, with the claim committed beforehand: +0.124 nats [+0.087, +0.161] and +3.5 accuracy points [+1.0, +6.0].
-  It beats a random edit of the same size (by 0.195), a length-only edit (by 0.103) and a rescale (by 0.141).
-  Layers 16–19 also hold on three sets of items (+0.053, +0.043, +0.067).
-- **It carries over to a second fact template, at about a third of the size.** Different wording, 20 different
-  answer words, 400 development items: +0.047 nats [+0.011, +0.084] and +4.0 accuracy points [+1.2, +6.8], again
-  beating all three size-matched controls.
-- **Most of the explanation does not carry over.** On the second template the original layers 12–15 design also
-  helps, keys alone do not carry the gain, and a nap on a single chunk does no better than a length-only edit.
-  Only "layers 14–17 on every chunk beats the untouched model and its controls" holds on both.
-- **Next:** a held-out run on both templates, 1,000 fresh items each. Its plan is frozen in
-  [DESIGN.md](DESIGN.md), "Rung 1b".
+**Held-out result (1,000 fresh test items, original fact wording).** Re-running layers 14–17, in place of 12–15,
+after every chunk:
+
+| Measure, against the untouched model | Result |
+|---|---:|
+| Confidence in the right answer (nats) | **+0.090** [+0.066, +0.113] |
+| …against a random edit of the same size | +0.140 [+0.108, +0.172] |
+| …against a length-only edit | +0.067 [+0.041, +0.093] |
+| …against a rescale | +0.105 [+0.081, +0.130] |
+| Accuracy (points) | +1.1 [−0.4, +2.6] |
+| Accuracy of the length-only edit, for comparison | +1.3 [+0.0, +2.6] |
+| The original layers 12–15 design, same items | −0.123 [−0.151, −0.095] |
+
+- **The gain in confidence is real and is not an edit-size effect.** Both planned claims for this wording hold.
+- **It is small.** The mean probability of the right word goes from 39.4% to 40.2%. The nap turns 34 wrong answers
+  right and 23 right answers wrong. On accuracy it is no better than the length-only control.
+- **Development overstated it.** The same variant showed +3.5 accuracy points on development items; choosing the
+  layer window over several rounds inflated that.
+- **Moving the re-run two layers up flips the sign** (−0.123 to +0.090 on the same items). That is the one
+  observation here that was not expected.
+
+**Not finished.** A second held-out set, on a different fact wording with different answer words, was planned and
+not run (no GPU was available). On 400 development items of that wording the gain was about a third of the size
+(+0.047 nats [+0.011, +0.084]), and most of the explanation built on the first wording did not carry over.
+
+**What did not work.**
+
+- **Training the gates on ordinary text.** 92,160 gate values learned to write about a fifth of each rewrite; prose
+  loss improved by 0.005 nats per token and planted-fact recall got worse by 0.107 nats. Its control run was broken
+  and the repair was lost, so even the prose gain is not attributed to the nap.
+- **Letting the nap look both ways inside a chunk** (−0.41 nats). A frozen model has never read that way.
+- **Re-running earlier layers** (4–7, 7–10, 8–11): all worse.
+
+**Limits.** One model, one document length, planted sentences. Nothing here shows better answers to real questions
+or better prediction of ordinary text.
 
 ## How we will know
 

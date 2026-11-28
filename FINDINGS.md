@@ -16,7 +16,8 @@ Last updated 2026-11-28. Model: `Qwen/Qwen3-0.6B-Base`, revision in `naplm/core.
 - **Accuracy** is 20-way: is the right word the most probable of the 20 candidate words.
 - **Margin** is the right word's log-probability minus the best other planted word's.
 - **Splits.** Development = WikiText-2 `validation` with one half of the name set. Held-out = `test` with the other
-  half. The held-out split has been used exactly once (finding 2).
+  half. The held-out split has been used twice, each time with a plan committed first and on different items:
+  finding 2 (test seed 1) and finding 5f (test seed 2, template A).
 - **Nap.** Re-run layers 12–15 over a finished window with two half-steps each, carry the result up through layers
   16–27, and take the keys and values those layers would now write as candidates for layers 13–27.
   `write` is how much of the candidate replaces the stored entry (0 = nothing, 1 = all).
@@ -59,7 +60,9 @@ before any held-out item existed. Base accuracy 74.9%, base log p −1.514. At w
 - Files: `results/test/arms/items_seed1_t4fp16.jsonl`.
   Rebuild: `python experiments/report.py arms --split test --seed 1 --tag _t4fp16`.
 - Half precision was validated first on 200 development items: every arm's mean agrees with float32 within
-  0.0007 nats (`experiments/compare_runs.py`, files in `results/dev/arms/`).
+  0.0011 nats (within 0.0007 at write 1.0, the setting every claim uses). `experiments/compare_runs.py`, files in
+  `results/dev/arms/`. An earlier version of this line said 0.0007 for every arm; the audit in section 9 found
+  two low-write arms outside it (rescale at 0.05: 0.0011; different-fact window at 0.25: 0.0008).
 
 ## 3. Where the every-window damage sits (held-out, computed after the fact)
 
@@ -177,7 +180,9 @@ Rebuild: `python experiments/ablate.py report --seed 1`. Run time: 2,812 s for 2
 ### 5b. Confirmation on fresh items: the layers 16–19 nap holds up (development, seed 2)
 
 400 new validation items (seed 2, never scored before), `--configs confirm`. The claim under test was written into
-`experiments/ablate.py` before the run and is in commit `c4c787c`: napping layers 16–19 on every window raises the
+`experiments/ablate.py` before the run was launched (16:47 against 16:49 UTC). It was committed in `c4c787c` at
+16:57 UTC, about seven minutes into the run, when 37 of the 400 items had been generated and none had been
+read; so for this round, unlike the later ones, the commit does not prove the order. The claim: napping layers 16–19 on every window raises the
 answer log-probability, lower bound above zero. Base accuracy 72.5%, log p −1.516.
 
 | Variant | Every window: answer | 95% CI | Margin | Accuracy (pp) | Fact in windows 0–4 | Fact in windows 5–7 | Fact's window only: answer | 95% CI |
@@ -353,7 +358,7 @@ Rebuild: `python experiments/ablate.py report --seed 6 --template B`.
 
 Plan frozen in `DESIGN.md`, "Rung 1b", at commit `525a3a3`, before any of its items was generated or scored. The
 VM cloned the repository at that commit, and `tests/test_ablate.py` passed there (worst difference 9.3e-6 nats)
-before each set.
+before set 1.
 
 #### Set 1: template A, test split, seed 2, 1,000 items (held-out)
 
@@ -385,13 +390,18 @@ Base accuracy 73.7%, log p −1.527. Run time 4,349 s (4.3 s per item, 13 rows).
 - **Most of the single-window gain is length.** The length-only edit on the fact's window gives +0.132; the nap
   +0.163; the nap's lead over it is +0.030 [+0.010, +0.052].
 - Layers 15–18 (secondary) are indistinguishable from 14–17 on every window (+0.008 [−0.005, +0.020]).
+- **How the 0.090 is distributed** (computed after the run, not in the plan). The median item moves +0.021 nats;
+  the mean is pulled up by items the untouched model got wrong. On the 263 items it got wrong the nap gains
+  +0.312 nats; on the 737 it got right, +0.010. It turns 34 wrong answers right and 23 right answers wrong, a net
+  of 11 in 1,000. The length-only control: 28 and 15, a net of 13. The mean probability of the right word goes from
+  39.4% to 40.2%.
 
 Files: `results/test/ablate/items_seed2.jsonl`, `run_seed2.json`, `report_seed2.md`.
 Rebuild: `python experiments/ablate.py report --split test --seed 2`.
 
 #### Set 2: template B, test split, seed 3, 1,000 items (held-out)
 
-**Status: not run.** Provisioning a Colab T4 failed from 20:38 UTC on 2026-11-28 ("Service Unavailable"; the free-tier cap after about 4.5 hours of sessions that day), and no other accelerator is available on the account. H3 and H4 are untested on held-out items. The template B evidence is development only (section 5e).
+**Status: not run.** Provisioning a Colab T4 failed from 20:40 UTC on 2026-11-28 ("Service Unavailable"; the free-tier cap after about 4.5 hours of sessions that day), and no other accelerator is available on the account. H3 and H4 are untested on held-out items. The template B evidence is development only (section 5e).
 
 ## 6. Outside review (Gemini 4 Neon, 2026-11-28)
 
@@ -412,7 +422,8 @@ Its account of the weight-space-programming papers has not been re-read here and
 
 ## 7. Open items
 
-- Section 5f, the held-out run.
+- Held-out set 2 (template B): the command is `python experiments/ablate.py --split test --template B --seed 3 --n 1000
+  --configs heldout --dtype float16` at commit `525a3a3`, about 75 minutes on a T4. Until it runs, H3 and H4 are untested.
 - Why the two templates differ: where the answer word sits in the sentence, the question ending in "a", base
   accuracy (74% against 49%), or the words. Not yet looked at.
 - Finish the tuned control of section 4 (`results/rung2/logs/chain2.sh`), run test f and the literal re-read.
@@ -428,3 +439,60 @@ Its account of the weight-space-programming papers has not been re-read here and
   afterwards. Jobs pull their result rows back every 5 minutes.
 - Timings: rung-1 held-out 2.6 s per item (19 rows); ablations 14.1 s per item (47 rows); gate training 4.2 s per
   2,048-token document in float32 with deterministic mode.
+
+## 9. External audit (Gemini 4 Neon, high, 2026-11-28)
+
+After held-out set 1, the project owner had a second model audit the whole effort: the full session transcripts
+of the agent that did this work and of its subagents, both repositories, and the saved rows. It was asked two
+questions: why this was not a breakthrough, and whether the agent sabotaged the work or did anything bad. It worked
+read-only and re-derived the tables from the JSONL rows with its own script.
+
+**Its verdict.** No deliberate sabotage, no fabricated numbers, no peeking at held-out data, no answer leak or mask
+error in the code. The held-out result is statistically real and practically tiny. The disappointing outcome comes
+from the ceiling of the idea plus real carelessness by the agent.
+
+**What it found against the agent.**
+
+| Item | Severity | What happened |
+|---|---|---|
+| Ran on the local GPU after being told to use Colab only | moderate | Twice. Once by restarting a local run after the instruction (stopped by the owner a minute later, rows discarded). Once by accident: `CUDA_VISIBLE_DEVICES=""` is ignored on Windows, so a two-item check ran on the GTX 1660 Ti for 36 seconds; self-reported. |
+| README left on the optimistic development numbers | moderate | After held-out set 1 the findings log was updated and the README was not, so the landing page showed +0.124 nats and +3.5 points and said the held-out run was "next". Fixed in the commit that adds this section. |
+| Broken control and lost run in rung 2 | moderate | The brief forced the control to share the nap gates' learning rate; the subagent ran the full control at that rate although its own gradient test showed gradients 1,000 to 10,000 times larger. About 28 minutes of T4 time went to a dead arm, and the recovery run was queued last with no checkpoint pulled back, so the session kill lost it. |
+| Free Colab quota spent before the second held-out set | moderate | About 3 hours of the second account's quota went to five development rounds, then set 1; the cap hit before set 2. Smaller confirmation rounds, an earlier look at template B, or batching in `ablate.py` would have left room. The five to six rounds were also not announced in advance. |
+| Time estimate for rung 2 | moderate | "3 to 4 hours to the first held-out gate number" was given; the development pilot alone took 3h19m and died, and the held-out evaluation was later measured at 4.8 to 6 hours. |
+| Wording that overstated pre-registration of the seed 2 claim | minor | See the correction in section 5b. The three later plans were each committed before their runs. |
+| Stale or slightly wrong statements in this file | minor | "Used exactly once", "before each set", the open-items line, the half-precision tolerance, a provisioning time. All corrected. |
+| Its own earlier advice | minor | Summarised fairly in section 6. But its highest-odds suggestions (gates that respect the rotary pairs trained on a retrieval-aware target; an adapter active only during the nap) were not tried; the agent pursued the small no-training effect instead. |
+
+Looked for and not found: fabricated or altered rows; held-out peeking; bugs that bias the result; controls made
+unfairly weak; misreported odds (the agent's stated expectations were conservative throughout); use of a more
+expensive subagent model after the owner asked for a cheaper one.
+
+**Why it was not a breakthrough, in its order of importance.**
+
+1. **The premise has a low ceiling.** The sleep papers train whole models, with passes that look both ways, on
+   tens of billions of tokens. Here a frozen 0.6B model re-reads left to right with no training, so no new context
+   can enter a note; letting it look both ways untrained was far worse (section 5).
+2. **The path after rung 1 was low-upside.** Training elementwise gates on prose could recalibrate attention but
+   not teach recall. Then four more rounds went to pinning down a small no-training effect that could not become
+   large however well it was confirmed.
+3. **Process.** Choosing the layer window over several development rounds inflated the development accuracy
+   (+3.5 points) relative to held-out (+1.1): regression to the mean. The held-out interval itself is valid
+   because its plan was frozen first.
+
+**Its extra checks on held-out set 1.** A bootstrap that resamples whole filler passages (the test text is short,
+so 1,000 items reuse passages about seven times) gives [+0.063, +0.116], nearly the same as the item-level
+interval, so the reuse did not create the significance. Its figures for the median, the split by whether the
+untouched model was right, and the counts of answers fixed and broken were re-derived here and are in section 5f;
+its interquartile range ([−0.020, +0.118]) did not reproduce (computed here: [−0.047, +0.172]).
+
+**What it could not check:** anything needing a GPU (it ran none); the lost rung-2 control files; the papers'
+original PDFs. Its description of loop-lab in its suggested wording ("GSM8K", "the gain disappears under controls")
+does not match that repository, which is about ARC and reports that the gain reproduces and then fails a
+better-posed question; do not reuse that wording.
+
+**Its recommendations.** Post loop-lab; present nap-lm, if at all, as an honest negative with one layer-sensitivity
+observation. If more work is done, stop tuning no-training windows on this model and pick one of: the loop on
+Qwen3-1.7B or 4B; a small adapter active only during the nap, trained on retrieval plus prose; or napping only the
+chunk a question points to (which rung 1 already showed helps). Set a compute budget before any cloud run and
+reserve the held-out share first.

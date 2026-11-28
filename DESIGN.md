@@ -186,7 +186,7 @@ best competing planted word; the same arms at write 0.25; the undamped writer.
 
 **Precision and hardware.** The held-out run uses a Colab T4 in half precision with the arms of each item batched,
 and reads the output head in float32. Checked on the 200 development items against float32 on the same GPU: every
-arm's mean change agrees within 0.0007 nats, and per-item changes correlate above 0.99 for every arm at write 0.25
+arm's mean change agrees within 0.0007 nats (correction, 2026-11-28: that holds at write 1.0; over all arms and writes the largest difference is 0.0011), and per-item changes correlate above 0.99 for every arm at write 0.25
 and 1.0 whose effect is larger than the half-precision noise (about 0.004 nats per item). Float32 on the T4 agrees
 with float32 on the GTX 1660 Ti to 4e-5 nats on every arm except the random edit, whose noise came from a
 device-specific generator in that run (since changed to a CPU generator). The batched path agrees with the
