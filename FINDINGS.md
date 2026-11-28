@@ -276,6 +276,35 @@ nats), including the new control edits reproducing rung 1's `renorm` and `rescal
 Files: `results/dev/ablate/items_seed3.jsonl`, `run_seed3.json`, `report_seed3.md`.
 Rebuild: `python experiments/ablate.py report --seed 3`.
 
+### 5d. A second fact template: first look says the effect may not carry over (development, seed 5)
+
+`naplm/facts.py` now has a template B with 20 answer words that share nothing with template A's:
+
+    A:  The code word for the {name} archive is {word}.      Question: What is the code word for the {name} archive? Answer:
+    B:  {name} keeps a {word} in the locked room.            Question: What does {name} keep in the locked room? Answer: a
+
+Template A items are unchanged by this (the first 60 items of three saved runs regenerate identically, and
+`tests/test_ablate.py` passes on the T4 with the new code).
+
+A 100-item look at template B on validation items, two variants only. Base accuracy 49.0%, log p −1.843, so B is
+a harder task for this model than A (about 74%).
+
+| Variant, template B, 100 items | Every window: answer | 95% CI | Accuracy (pp) | Fact's window only: answer | 95% CI |
+|---|---:|---|---|---:|---|
+| default (layers 12–15) | −0.0046 | [−0.087, +0.079] | −2.0 [−8.0, +4.0] | +0.0558 | [+0.006, +0.106] |
+| nap layers 14–17 | +0.0099 | [−0.051, +0.072] | +3.0 [−4.0, +10.0] | −0.0293 | [−0.079, +0.021] |
+
+- **On template B the layers 14–17 nap shows no clear gain.** Every window +0.010 with an interval of ±0.06; the
+  upper bound (+0.072) is below what the same nap gave on template A (+0.124 on seed 3, +0.078 on seed 2).
+- **On the fact's window alone it is not positive** (−0.029), where template A gave +0.17 to +0.20.
+- 100 items is too few to say more. It is enough to say the template A result should not be assumed to carry over.
+
+A 400-item run on template B (seed 6) with the full set of variants and controls is the next entry.
+**Status: running when this was written.** No held-out run is planned until it is read.
+
+Files: `results/dev/ablate/items_seed5_B.jsonl`, `run_seed5_B.json`, `report_seed5_B.md`.
+Rebuild: `python experiments/ablate.py report --seed 5 --template B`.
+
 ## 6. Outside review (Gemini 4 Neon, 2026-11-28)
 
 Asked whether "weight-space programming" (an LLM writing weight edits directly) should be used on the gates.
@@ -295,8 +324,8 @@ Its account of the weight-space-programming papers has not been re-read here and
 
 ## 7. Open items
 
-- A held-out run of the layers 14–17 nap: fresh held-out items (a new seed), a plan committed first, the
-  size-matched controls, and a second fact template with answer words that were not used for selection.
+- Read the 400-item template B run (section 5d) before any held-out run. If the effect is specific to
+  template A, find out what about A it depends on (where the answer word sits, the wording, the words).
 - Finish the tuned control of section 4 (`results/rung2/logs/chain2.sh`), run test f and the literal re-read.
 - If gates are trained again: one scalar per head (or V only / K only) so the rotary pairs stay intact; a training
   target that contains recall, not only prose.

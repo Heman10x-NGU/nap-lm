@@ -21,7 +21,8 @@ whether the every-window nap stops hurting:
             "random" (old + noise with the norm of the nap's change, per vector), "renorm" (old direction, the
             candidate's length, per vector), "rescale" (old times one factor per layer). As in rung 1 (naplm/core.py).
 
-Uses validation-split items only. Nothing here touches the held-out split. Scored exactly as rung 1.
+Validation-split items unless --split test is given; the one held-out use is frozen in DESIGN.md, "Rung 1b".
+Scored exactly as rung 1.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from naplm import core  # noqa: E402
-from naplm.facts import WINDOW, WORDS, make_item  # noqa: E402
+from naplm.facts import TEMPLATES, WINDOW, make_item  # noqa: E402
 
 N = core.N_LAYERS
 D = {"lo": 12, "hi": 16, "kv": "both", "commit": None, "prefix": "seq", "bidir": False, "write": 1.0, "edit": "nap"}
@@ -78,6 +79,8 @@ CONFIGS = {
 # The rest are for reading.
 CONFIRM3 = ("default,nap16-19,nap14-17,nap16-19_K,nap14-17_random,nap14-17_renorm,nap14-17_rescale,nap14-17_K,"
             "nap14-17_V,nap13-16,nap15-18")
+# The held-out run (--split test). Its plan, claims and sample sizes are frozen in DESIGN.md, "Rung 1b".
+HELDOUT = "default,nap14-17,nap14-17_random,nap14-17_renorm,nap14-17_rescale,nap14-17_K,nap16-19,nap16-19_K,nap15-18"
 # The check on fresh validation items (seed 2). Stated before that run: the claim under test is that "nap16-19",
 # napping on every window, raises the answer log-probability (lower bound above zero); the rest are for reading.
 CONFIRM = ("default,K_only,indep_K,commit16-27,nap16-19,nap16-19_K,nap16-19_V,nap16-19_indep,nap14-17,nap18-21,"
@@ -93,7 +96,7 @@ def readout(model, h_last):
 def score(model, h_last, item) -> dict:
     from naplm.facts import word_ids
     logp = torch.log_softmax(readout(model, h_last)[0].double(), dim=-1)
-    cands = logp[list(word_ids())].cpu().numpy()
+    cands = logp[list(word_ids(item.template))].cpu().numpy()
     return {"logp": float(logp[item.answer]), "cand_logps": [round(float(x), 6) for x in cands],
             "acc": int(cands.argmax() == item.answer_index)}
 
@@ -212,19 +215,27 @@ def nap_one_window(model, item, cache, hs, cfg, w):
     return score(model, h[:, -1], item)
 
 
+def items_path(args):
+    """results/dev/ablate (validation split) or results/test/ablate (test split); template B files carry _B."""
+    name = f"items_seed{args.seed}{'' if args.template == 'A' else '_' + args.template}{args.tag}.jsonl"
+    return ROOT / "results" / ("dev" if args.split == "validation" else "test") / "ablate" / name
+
+
 def run(args):
     model, _ = core.load_model(dtype=args.dtype)
     cfg0 = json.loads((ROOT / "experiments" / "config.json").read_text(encoding="utf-8"))
-    names = list(CONFIGS) if args.configs == "all" else {"confirm": CONFIRM, "confirm3": CONFIRM3}.get(args.configs, args.configs).split(",")
-    out = ROOT / "results" / "dev" / "ablate" / f"items_seed{args.seed}{args.tag}.jsonl"
+    names = list(CONFIGS) if args.configs == "all" else {"confirm": CONFIRM, "confirm3": CONFIRM3, "heldout": HELDOUT}.get(args.configs, args.configs).split(",")
+    out = items_path(args)
     out.parent.mkdir(parents=True, exist_ok=True)
     have = {json.loads(x)["item_id"] for x in open(out, encoding="utf-8")} if out.exists() else set()
-    (out.parent / f"run_seed{args.seed}{args.tag}.json").write_text(json.dumps(
+    (out.parent / out.name.replace("items_", "run_").replace(".jsonl", ".json")).write_text(json.dumps(
         {"configs": {k: {**D, **CONFIGS[k]} for k in names}, "dtype": str(model.dtype), "n": args.n,
+         "split": args.split, "template": args.template,
          "device": torch.cuda.get_device_name(0), "torch": torch.__version__}, indent=1), encoding="utf-8")
     t0 = time.perf_counter()
     for i in range(args.n):
-        item = make_item("validation", args.seed, i, cfg0["n_windows"], cfg0["n_facts"], cfg0["confusable"])
+        item = make_item(args.split, args.seed, i, cfg0["n_windows"], cfg0["n_facts"], cfg0["confusable"],
+                         args.template)
         if item.item_id in have:
             continue
         ids = torch.tensor(item.doc + item.question, device=model.device)[None]
@@ -244,8 +255,7 @@ def run(args):
 
 def report(args):
     sys.stdout.reconfigure(encoding="utf-8")
-    recs = [json.loads(x) for x in open(ROOT / "results" / "dev" / "ablate" / f"items_seed{args.seed}{args.tag}.jsonl",
-                                        encoding="utf-8")]
+    recs = [json.loads(x) for x in open(items_path(args), encoding="utf-8")]
     tw = np.array([r["target_window"] for r in recs])
 
     def col(cfg, arm, f=lambda row, r: row["logp"]):
@@ -253,10 +263,12 @@ def report(args):
 
     def margin(row, r):
         lp, t = np.array(row["cand_logps"]), r["answer_index"]
-        return lp[t] - max(lp[WORDS.index(w)] for w in r["words"] if WORDS.index(w) != t)
+        words = TEMPLATES[r.get("template", "A")]["words"]
+        return lp[t] - max(lp[words.index(w)] for w in r["words"] if words.index(w) != t)
 
     b, bm, ba = col("base", "base"), col("base", "base", margin), col("base", "base", lambda row, r: row["acc"])
-    print(f"{len(recs)} development items. base: log p {b.mean():.3f}, accuracy {100 * ba.mean():.1f}%\n")
+    kind = "development" if args.split == "validation" else "held-out"
+    print(f"{len(recs)} {kind} items, template {args.template}. base: log p {b.mean():.3f}, accuracy {100 * ba.mean():.1f}%\n")
     print("Change against base, nats (95% paired bootstrap). 'early' = asked-about fact in windows 0..4, 'late' = 5..7.\n")
     print("| config | every window: answer | 95% CI | margin | accuracy (pp) | early | late | one window (the fact's): answer | 95% CI |")
     print("|---|---:|---|---:|---:|---:|---:|---:|---|")
@@ -270,7 +282,8 @@ def report(args):
               f"{pf['mean']:+.4f} | [{pf['ci95'][0]:+.3f}, {pf['ci95'][1]:+.3f}] |")
     print()
     for x, y in [("nap14-17", "nap14-17_random"), ("nap14-17", "nap14-17_renorm"), ("nap14-17", "nap14-17_rescale"),
-                 ("nap14-17", "nap16-19"), ("nap14-17", "default")]:
+                 ("nap14-17", "nap16-19"), ("nap14-17", "default"), ("nap14-17", "nap14-17_K"),
+                 ("nap15-18", "nap14-17")]:
         if all(any(r["cfg"] == c for r in recs[0]["rows"]) for c in (x, y)):
             for arm, label in [("nap_all", "every window"), ("nap_fact", "the fact's window")]:
                 p = core.paired(col(y, arm), col(x, arm))
@@ -291,6 +304,8 @@ def main():
     ap.add_argument("--dtype", default=None)
     ap.add_argument("--configs", default="all")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--split", default="validation", choices=["validation", "test"])
+    ap.add_argument("--template", default="A", choices=list(TEMPLATES))
     args = ap.parse_args()
     report(args) if args.mode == "report" else run(args)
 

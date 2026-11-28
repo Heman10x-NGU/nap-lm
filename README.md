@@ -61,8 +61,9 @@ Development data only, so read these as leads. Details and full tables are in [F
   items, with the claim committed beforehand: +0.124 nats [+0.087, +0.161] and +3.5 accuracy points [+1.0, +6.0].
   It beats a random edit of the same size (by 0.195), a length-only edit (by 0.103) and a rescale (by 0.141).
   Layers 16–19 also hold on three sets of items (+0.053, +0.043, +0.067).
-- **Limits.** These are development items: one fact template, 20 answer words, one model. A held-out run with a
-  second template is the next step.
+- **Warning: it may not carry over to other wording.** On a second fact template with different answer words, the
+  first 100 items show no clear gain (+0.010 nats, interval [−0.051, +0.072]). A 400-item run on that template is
+  in progress. Until it is read, treat the result above as specific to one template, one model and development items.
 
 ## How we will know
 

@@ -1,0 +1,30 @@
+{
+ "configs": {
+  "default": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0,
+   "edit": "nap"
+  },
+  "nap14-17": {
+   "lo": 14,
+   "hi": 18,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0,
+   "edit": "nap"
+  }
+ },
+ "dtype": "torch.float16",
+ "n": 100,
+ "split": "validation",
+ "template": "B",
+ "device": "Tesla T4",
+ "torch": "2.14.1+cu130"
+}

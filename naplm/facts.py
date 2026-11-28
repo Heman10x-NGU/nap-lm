@@ -33,6 +33,16 @@ WORDS = ["lamp", "river", "apple", "chair", "horse", "stone", "candle", "mirror"
          "bottle", "ribbon", "tiger", "pencil", "basket", "anchor", "rocket", "violin", "carpet", "feather"]
 FACT = " The code word for the {name} archive is {word}."
 QUESTION = "\nQuestion: What is the code word for the {name} archive?\nAnswer:"
+# A second template with its own answer words, never used while choosing a method. It exists to check that a result
+# found on template A is not tied to A's wording or to A's 20 words.
+WORDS_B = ["hammer", "ladder", "blanket", "bucket", "helmet", "lantern", "whistle", "saddle", "needle", "shovel",
+           "trumpet", "pillow", "kettle", "marble", "button", "compass", "banner", "sword", "jacket", "guitar"]
+TEMPLATES = {
+    "A": {"fact": FACT, "question": QUESTION, "words": WORDS, "name_ctx": " the {name} archive"},
+    "B": {"fact": " {name} keeps a {word} in the locked room.",
+          "question": "\nQuestion: What does {name} keep in the locked room?\nAnswer: a",
+          "words": WORDS_B, "name_ctx": " {name}"},
+}
 
 _ONSETS = ["b", "d", "f", "g", "k", "l", "m", "n", "p", "r", "s", "t", "v", "z", "br", "dr", "gr", "kr", "pl", "tr"]
 _VOWELS = ["a", "e", "i", "o", "u"]
@@ -93,11 +103,11 @@ def _tokenizer():
 
 
 @lru_cache(maxsize=None)
-def word_ids() -> tuple[int, ...]:
+def word_ids(template: str = "A") -> tuple[int, ...]:
     """Token id of ' {word}' for every candidate word; checks each is exactly one token."""
     tok = _tokenizer()
     out = []
-    for w in WORDS:
+    for w in TEMPLATES[template]["words"]:
         ids = tok.encode(" " + w, add_special_tokens=False)
         if len(ids) != 1:
             raise ValueError(f"' {w}' is {len(ids)} tokens")
@@ -126,6 +136,7 @@ class Item:
     filler_offset: int
     delay: int = field(default=0)  # tokens from the end of the target fact to the end of the document
     window_delay: int = field(default=0)  # tokens from the end of the target's window to the end of the document
+    template: str = field(default="A")
 
     def meta(self) -> dict:
         d = asdict(self)
@@ -134,7 +145,12 @@ class Item:
         return d
 
 
-def make_item(split: str, seed: int, index: int, n_windows: int, n_facts: int, confusable: bool) -> Item:
+def make_item(split: str, seed: int, index: int, n_windows: int, n_facts: int, confusable: bool,
+              template: str = "A") -> Item:
+    """Template "A" is the default and is unchanged. Another template uses the same random streams, so for the same
+    (split, seed, index) it shares layout and filler with A; use a different seed for an independent set."""
+    T = TEMPLATES[template]
+    WORDS, FACT, QUESTION = T["words"], T["fact"], T["question"]   # shadow the module-level template A
     if split not in SPLITS:
         raise ValueError(f"split must be one of {list(SPLITS)}")
     if n_facts > n_windows - 2:
@@ -176,17 +192,17 @@ def make_item(split: str, seed: int, index: int, n_windows: int, n_facts: int, c
     other = after[0] if after else before[-1]   # directly after the target's window when possible
 
     question = tok.encode(QUESTION.format(name=names[target]), add_special_tokens=False)
-    answer = word_ids()[word_idx[target]]
+    answer = word_ids(template)[word_idx[target]]
     # the name must tokenise identically in the fact and the question
-    name_tok = tok.encode(f" the {names[target]} archive", add_special_tokens=False)
+    name_tok = tok.encode(T["name_ctx"].format(name=names[target]), add_special_tokens=False)
     fs, fe = spans[target]
     if not (_contains(doc[fs:fe], name_tok) and _contains(question, name_tok)):
         raise RuntimeError(f"name {names[target]!r} tokenises differently in fact and question")
     if doc[fs:fe].count(answer) != 1:
         raise RuntimeError("answer token not found once in its fact")
-    return Item(f"{split}-{seed}-{index}", doc, question, int(answer), int(word_idx[target]), target, tw, other,
-                fact_windows, spans, names, words, offset,
-                delay=len(doc) - fe, window_delay=len(doc) - (tw + 1) * WINDOW)
+    return Item(f"{split}-{seed}-{index}" + ("" if template == "A" else f"-{template}"), doc, question, int(answer),
+                int(word_idx[target]), target, tw, other, fact_windows, spans, names, words, offset,
+                delay=len(doc) - fe, window_delay=len(doc) - (tw + 1) * WINDOW, template=template)
 
 
 def _contains(seq, sub) -> bool:
