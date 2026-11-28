@@ -2,7 +2,7 @@
 
 **Can a frozen language model improve its own notes by re-reading what it just read?**
 
-Status: the wiring tests pass; the no-training test has its held-out result (below); training the gates on prose did not fix recall; a set of no-training variants has found where the damage comes from and one candidate that avoids it, which held up on fresh items. Every finding, with its files and the command that rebuilds it, is logged in [FINDINGS.md](FINDINGS.md).
+Status: the wiring tests pass; the no-training test has its held-out result (below); training the gates on prose did not fix recall; a set of no-training variants has found where the damage comes from and one candidate that avoids it, which held up on two further sets of fresh items against size-matched controls. Every finding, with its files and the command that rebuilds it, is logged in [FINDINGS.md](FINDINGS.md).
 
 ## The idea in plain words
 
@@ -57,11 +57,12 @@ Development data only, so read these as leads. Details and full tables are in [F
 - **The damage comes from rewriting the values, in layers 13–15.** Rewriting only the keys costs nothing when every
   chunk is napped (+0.000 nats) and more than doubles the gain from napping a single chunk (+0.097 against +0.042).
 - **Letting the nap look both ways inside a chunk is far worse** (−0.41 nats). A frozen model has never read that way.
-- **Re-running layers 16–19 in place of 12–15 makes every-chunk napping help.** It was the only variant of 23 with a
-  positive interval on the first 200 items (+0.053 nats), and it held on 400 fresh items (+0.043 nats, interval
-  [+0.011, +0.076]). The effect is small and the accuracy interval still includes zero.
-- **Layers 14–17 look stronger** on those fresh items (+0.078 nats and +3.5 accuracy points on every chunk), but they
-  were first seen there. A third check with size-matched controls is running.
+- **Re-running layers 14–17 in place of 12–15 makes every-chunk napping help, with no training.** On 400 fresh
+  items, with the claim committed beforehand: +0.124 nats [+0.087, +0.161] and +3.5 accuracy points [+1.0, +6.0].
+  It beats a random edit of the same size (by 0.195), a length-only edit (by 0.103) and a rescale (by 0.141).
+  Layers 16–19 also hold on three sets of items (+0.053, +0.043, +0.067).
+- **Limits.** These are development items: one fact template, 20 answer words, one model. A held-out run with a
+  second template is the next step.
 
 ## How we will know
 

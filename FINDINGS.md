@@ -212,21 +212,69 @@ answer log-probability, lower bound above zero. Base accuracy 72.5%, log p −1.
 Files: `results/dev/ablate/items_seed2.jsonl`, `run_seed2.json`, `report_seed2.md`.
 Rebuild: `python experiments/ablate.py report --seed 2`. Run time: 2,495 s for 400 items (6.2 s per item, 23 rows).
 
-### 5c. Third check, with size-matched controls (development, seed 3)
+### 5c. Third check, with size-matched controls: all three claims hold (development, seed 3)
 
-400 new validation items (seed 3), `--configs confirm3`. Claims written into `experiments/ablate.py` (`CONFIRM3`)
-and committed before the run. All are for a nap on every window, answer log-probability, lower bound of the 95%
-interval above zero:
+400 new validation items (seed 3), `--configs confirm3`. The claims were written into `experiments/ablate.py`
+(`CONFIRM3`) and committed in `4fd89d1` before the run. All are for a nap on every window, answer log-probability,
+lower bound of the 95% interval above zero. Base accuracy 73.8%, log p −1.554.
 
-1. nap layers 14–17 beats the untouched model;
-2. nap layers 16–19 with K only beats the untouched model;
-3. nap layers 14–17 beats each of three edits of the same size that use nothing else from the extra pass:
-   random noise with the norm of the nap's change, old direction with the candidate's length, one rescale per layer.
+| Claim | Result | Holds |
+|---|---|---|
+| 1. Nap layers 14–17 beats the untouched model | +0.1235 [+0.087, +0.161] | yes |
+| 2. Nap layers 16–19, K only, beats the untouched model | +0.0963 [+0.065, +0.129] | yes |
+| 3a. Layers 14–17 beats a random edit of the same size | +0.1954 [+0.141, +0.252] | yes |
+| 3b. Layers 14–17 beats old direction with the candidate's length | +0.1033 [+0.061, +0.148] | yes |
+| 3c. Layers 14–17 beats one rescale per layer | +0.1406 [+0.103, +0.179] | yes |
 
-Also run, for reading: layers 14–17 with K only and V only, layers 13–16 and 15–18, and the earlier variants.
-`tests/test_ablate.py` now also checks that the control edits reproduce rung 1's `renorm` and `rescale` arms.
+Full table:
 
-**Status: running when this file was written.** Results will be added here whatever they show.
+| Variant | Every window: answer | 95% CI | Margin | Accuracy (pp) | Fact in windows 0–4 | Fact in windows 5–7 | Fact's window only: answer | 95% CI | Accuracy (pp) |
+|---|---:|---|---:|---|---:|---:|---:|---|---|
+| default (layers 12–15) | −0.0867 | [−0.131, −0.044] | −0.209 | −4.2 [−7.5, −1.2] | +0.005 | −0.268 | +0.0776 | [+0.046, +0.110] | +1.2 [−1.0, +3.8] |
+| nap layers 16–19 | +0.0666 | [+0.034, +0.100] | +0.023 | +3.0 [+0.8, +5.5] | +0.060 | +0.079 | +0.0731 | [+0.041, +0.107] | +2.5 [+0.2, +4.8] |
+| nap layers 16–19, K only | +0.0963 | [+0.065, +0.129] | +0.065 | +3.0 [+0.5, +5.5] | +0.091 | +0.107 | +0.0493 | [+0.019, +0.081] | +1.2 [−0.8, +3.5] |
+| **nap layers 14–17** | **+0.1235** | [+0.087, +0.161] | +0.124 | +3.5 [+1.0, +6.0] | +0.116 | +0.138 | +0.2001 | [+0.164, +0.237] | +6.2 [+4.0, +8.8] |
+| nap layers 14–17, K only | +0.1070 | [+0.076, +0.140] | +0.078 | +3.2 [+0.8, +5.8] | +0.112 | +0.097 | +0.1639 | [+0.133, +0.197] | +4.8 [+2.5, +7.2] |
+| nap layers 14–17, V only | +0.0109 | [−0.005, +0.027] | +0.045 | +1.2 [−0.8, +3.2] | +0.000 | +0.033 | +0.0238 | [+0.014, +0.034] | +0.8 [−0.5, +2.0] |
+| nap layers 13–16 | −0.0068 | [−0.045, +0.032] | −0.040 | +0.5 [−2.5, +3.5] | +0.056 | −0.131 | +0.1404 | [+0.104, +0.178] | +4.2 [+2.0, +6.8] |
+| nap layers 15–18 | +0.1370 | [+0.101, +0.175] | +0.135 | +4.0 [+1.5, +6.8] | +0.116 | +0.178 | +0.1870 | [+0.150, +0.227] | +7.0 [+4.5, +9.8] |
+| control: random edit, size of the 14–17 nap | −0.0718 | [−0.110, −0.034] | −0.133 | −3.5 [−6.2, −0.8] | −0.072 | −0.072 | −0.0097 | [−0.038, +0.019] | −2.8 [−5.5, −0.2] |
+| control: old direction, 14–17 candidate's length | +0.0202 | [−0.008, +0.048] | +0.055 | +2.0 [−0.5, +4.5] | +0.019 | +0.023 | +0.1016 | [+0.074, +0.130] | +4.0 [+1.8, +6.5] |
+| control: one rescale per layer, 14–17 | −0.0170 | [−0.022, −0.012] | −0.012 | −0.2 [−1.2, +0.5] | −0.017 | −0.017 | +0.0179 | [+0.014, +0.022] | +1.0 [+0.2, +2.0] |
+
+What this shows:
+
+- **With no training, a nap at layers 14–17 after every window raises recall of planted facts.** Seed 2, where it
+  was first seen: +0.078. Seed 3, stated in advance: +0.124. Accuracy +3.5 points on both ([+1.0, +6.0] on seed 3).
+- **On seed 3 the margin over the other planted words is positive** (+0.124), unlike the layers 12–15 design
+  (−0.209) and unlike layers 16–19 on seeds 1 and 2. The right word gains more than its competitors.
+- **The gain is not an edit-size effect.** A random edit of the same size hurts (−0.072). Copying only the
+  candidate's length per vector gives +0.020 on every window, with an interval that includes zero.
+- **But length is part of the single-window story.** On the fact's window alone the length-only control reaches
+  +0.102 [+0.074, +0.130], about half of the nap's +0.200. The nap still beats it there by
+  +0.099 [+0.058, +0.140].
+- **Keys carry it.** Layers 14–17 with K only keeps most of the gain (+0.107 of +0.124); V only is null (+0.011).
+- **Layer 13 is where the every-window damage enters.** Nap layers 13–16: −0.007 on every window, with the fact
+  in windows 5–7 at −0.131, although it is fine on a single window (+0.140). Starting the loop one layer later
+  (14–17) removes the late-window damage (+0.138).
+- **Layers 15–18 were at least as good here** (+0.137), but were first seen on these items, so they are a lead.
+- **The layers 16–19 claim from 5b held a third time** (+0.067 [+0.034, +0.100]), now with accuracy
+  +3.0 [+0.8, +5.5] and a positive margin.
+
+Limits:
+
+- Development data throughout: three seeds of the same validation text, the same fact template, the same 20
+  answer words. No held-out run of any of these variants yet.
+- One model, one document length (2,048 tokens), one window size (256).
+- The effect is recall of a planted sentence. Nothing here shows better prose prediction or better answers to
+  real questions.
+- Cost: every window is read a second time through layers 14–27, with one extra pass of layers 14–17 on top.
+
+Checks: `tests/test_ablate.py` ran on the T4 in float32 before the main run and passed (worst difference 9.3e-6
+nats), including the new control edits reproducing rung 1's `renorm` and `rescale` arms to 2.6e-6.
+
+Files: `results/dev/ablate/items_seed3.jsonl`, `run_seed3.json`, `report_seed3.md`.
+Rebuild: `python experiments/ablate.py report --seed 3`.
 
 ## 6. Outside review (Gemini 4 Neon, 2026-11-28)
 
@@ -241,15 +289,14 @@ Asked whether "weight-space programming" (an LLM writing weight edits directly) 
 | Prose loss is the wrong training target; the rescale control will pick up a domain shift | consistent with section 4 (gates opened, recall did not improve, tuned control gained on prose) |
 | Per-dimension gates on post-rotation keys break rotary pairs | accepted on inspection; not yet fixed |
 | The causal mask during the nap is a ceiling; try a bidirectional nap | tried; far worse without training |
-| Try other nap layers | tried; 16–19 held up on fresh items (section 5b), 14–17 is a stronger lead |
+| Try other nap layers | tried; 14–17 and 16–19 both raise every-window recall on fresh items (sections 5b, 5c) |
 
 Its account of the weight-space-programming papers has not been re-read here and is not relied on.
 
 ## 7. Open items
 
-- Section 5c result, then a decision on whether anything is worth a held-out run. A held-out run of a new claim
-  needs fresh held-out items (a new seed), a plan committed first, and a second fact template with answer words
-  that were not used for selection.
+- A held-out run of the layers 14–17 nap: fresh held-out items (a new seed), a plan committed first, the
+  size-matched controls, and a second fact template with answer words that were not used for selection.
 - Finish the tuned control of section 4 (`results/rung2/logs/chain2.sh`), run test f and the literal re-read.
 - If gates are trained again: one scalar per head (or V only / K only) so the rotary pairs stay intact; a training
   target that contains recall, not only prose.
