@@ -1,0 +1,59 @@
+{
+ "config": {
+  "n_windows": 8,
+  "n_facts": 6,
+  "confusable": true,
+  "writes": [
+   0.25,
+   1.0
+  ],
+  "control_writes": [
+   0.25,
+   1.0
+  ],
+  "chosen_on": "development items only (validation split): difficulty from the 100-item grid, write values from the 200-item arms run. Primary write is 1.0. See DESIGN.md, 'Rung 1: frozen plan'."
+ },
+ "split": "test",
+ "seed": 1,
+ "arms": [
+  "nap_fact",
+  "nap_other",
+  "nap_distractor",
+  "random",
+  "rescale",
+  "renorm",
+  "nap_fact_undamped",
+  "nap_all"
+ ],
+ "words": [
+  "lamp",
+  "river",
+  "apple",
+  "chair",
+  "horse",
+  "stone",
+  "candle",
+  "mirror",
+  "garden",
+  "window",
+  "bottle",
+  "ribbon",
+  "tiger",
+  "pencil",
+  "basket",
+  "anchor",
+  "rocket",
+  "violin",
+  "carpet",
+  "feather"
+ ],
+ "model": "Qwen/Qwen3-0.6B-Base",
+ "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+ "window": 256,
+ "n": 1000,
+ "dtype": "torch.float16",
+ "batched": true,
+ "device": "Tesla T4",
+ "torch": "2.14.1+cu130",
+ "transformers": "5.22.1"
+}

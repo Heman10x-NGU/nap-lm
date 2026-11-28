@@ -18,6 +18,34 @@ Status: the wiring tests pass, the no-training test has development results, and
 
 6. **This project asks the cheapest version of the question.** Take an ordinary, already-trained small model. Change none of its weights. After each chunk, let it re-run a few of its own middle layers over the chunk and blend the result into its notes. Does it then remember that chunk better?
 
+## Results so far: no training
+
+1,000 held-out documents of 2,048 tokens, each with six made-up facts under look-alike names, then a question about one of them. The untouched model picks the right word 74.9% of the time. The plan for this run was committed before any of its items existed ([DESIGN.md](DESIGN.md), "Rung 1: frozen plan").
+
+Change against the untouched model on the same documents, with the rewrite applied at full strength:
+
+| Version | Confidence in the right answer (nats) | Accuracy (points) |
+|---|---:|---:|
+| **Nap on the chunk holding the asked-about fact** | **+0.073** [+0.052, +0.093] | **+2.7** [+1.4, +4.1] |
+| Nap on a chunk with no fact in it | +0.005 [+0.003, +0.008] | −0.1 [−0.5, +0.2] |
+| Nap on a chunk holding a different fact | −0.009 [−0.018, −0.000] | −1.0 [−2.0, +0.0] |
+| Random change of the same size, no extra pass | −0.005 [−0.024, +0.014] | −0.9 [−2.4, +0.6] |
+| Rescale the notes, no extra pass | −0.016 [−0.019, −0.012] | −0.5 [−1.1, +0.1] |
+| Keep each note's direction, copy the nap's change in length | −0.028 [−0.042, −0.015] | −1.7 [−3.0, −0.4] |
+| **Nap on every chunk, in reading order** | **−0.120** [−0.148, −0.092] | **−3.3** [−5.0, −1.7] |
+
+What this says:
+
+- **A nap on one chunk makes that chunk's fact easier to recall.** The gain beats every control head to head, including a random change of the same size and a change of length only. It grows with the strength of the rewrite (+0.019 at a quarter strength, +0.073 at full).
+- **It does so at the expense of the other facts.** After a nap on the target's chunk, the other planted words lose 0.11 nats. After a nap on a different fact's chunk, that fact's word gains and the target loses.
+- **Napping on everything makes recall worse.** This is how a sleeping model would actually run, since it cannot know which chunk a later question will ask about. Every fact gets promoted, and the model becomes worse at telling which word belongs to which name.
+
+So with no training, a nap raises how loudly a chunk speaks. It does not make the model's memory better. That is the outcome the design predicted for this step, and it is the reason the next step trains the gates that decide what to keep.
+
+All 3,000 sanity checks (a nap that changes nothing, on every item) match the untouched model to within the rounding noise of half precision (mean absolute difference 0.005 nats, mean difference below 0.0003).
+
+**How it was run.** A Colab T4 in half precision, 2.6 seconds per document for all 19 versions, 44 minutes in total. Half precision was checked first against full precision on 200 development documents: every arm's mean change agrees within 0.0007 nats. Per-document results are in `results/`, and `python experiments/report.py arms --split test --seed 1 --tag _t4fp16` rebuilds every number above without a GPU.
+
 ## How we will know
 
 Not by a benchmark score going up. A score can move for reasons that have nothing to do with memory, which is what [loop-lab](https://github.com/Heman10x-NGU/loop-lab) found for a related trick.
