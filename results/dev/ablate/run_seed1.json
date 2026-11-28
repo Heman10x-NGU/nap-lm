@@ -1,0 +1,233 @@
+{
+ "configs": {
+  "default": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "write0": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 0.0
+  },
+  "write0.25": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 0.25
+  },
+  "K_only": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "K",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "V_only": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "V",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "indep": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "indep",
+   "bidir": false,
+   "write": 1.0
+  },
+  "indep_K": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "K",
+   "commit": null,
+   "prefix": "indep",
+   "bidir": false,
+   "write": 1.0
+  },
+  "indep_V": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "V",
+   "commit": null,
+   "prefix": "indep",
+   "bidir": false,
+   "write": 1.0
+  },
+  "commit13-15": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": [
+    13,
+    16
+   ],
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "commit16-19": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": [
+    16,
+    20
+   ],
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "commit20-23": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": [
+    20,
+    24
+   ],
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "commit24-27": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": [
+    24,
+    28
+   ],
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "commit16-27": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": [
+    16,
+    28
+   ],
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "commit20-27": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": [
+    20,
+    28
+   ],
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "bidir": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": true,
+   "write": 1.0
+  },
+  "bidir_V": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "V",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": true,
+   "write": 1.0
+  },
+  "bidir_indep": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "indep",
+   "bidir": true,
+   "write": 1.0
+  },
+  "bidir_write0.25": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": true,
+   "write": 0.25
+  },
+  "nap4-7": {
+   "lo": 4,
+   "hi": 8,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap7-10": {
+   "lo": 7,
+   "hi": 11,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap8-11": {
+   "lo": 8,
+   "hi": 12,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap16-19": {
+   "lo": 16,
+   "hi": 20,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap20-23": {
+   "lo": 20,
+   "hi": 24,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  }
+ },
+ "dtype": "torch.float16",
+ "n": 200,
+ "device": "Tesla T4",
+ "torch": "2.14.1+cu130"
+}

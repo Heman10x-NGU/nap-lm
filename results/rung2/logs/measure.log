@@ -1,0 +1,9 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<02:52,  1.80it/s]Loading weights:  32%|███▏      | 99/310 [00:00<00:01, 201.06it/s]Loading weights:  51%|█████     | 157/310 [00:00<00:00, 224.89it/s]Loading weights:  65%|██████▍   | 200/310 [00:01<00:00, 247.26it/s]Loading weights:  77%|███████▋  | 239/310 [00:01<00:00, 270.31it/s]Loading weights:  89%|████████▉ | 276/310 [00:01<00:00, 292.63it/s]Loading weights: 100%|██████████| 310/310 [00:01<00:00, 232.29it/s]
+weights GiB 2.2209482192993164
+train N=8 nap    : peak 9.02 GiB; per doc (base, stream fwd, backward, total) s: (1.12,1.50,1.18,3.80)  (1.06,1.30,0.84,3.20)  (1.05,1.24,0.87,3.16)  (1.06,1.30,0.85,3.20)
+train N=8 control: peak 8.56 GiB; per doc (base, stream fwd, backward, total) s: (1.14,1.20,1.23,3.57)  (1.07,0.64,0.86,2.56)  (1.02,0.68,0.97,2.68)  (1.15,0.65,0.86,2.66)
+train N=4 nap    : peak 4.88 GiB; per doc (base, stream fwd, backward, total) s: (0.44,0.66,0.54,1.64)  (0.68,0.94,0.51,2.14)  (0.64,0.63,0.43,1.70)  (0.51,0.57,0.37,1.44)
+train N=4 control: peak 4.68 GiB; per doc (base, stream fwd, backward, total) s: (0.47,0.38,0.33,1.18)  (0.52,0.33,0.43,1.29)  (0.49,0.33,0.39,1.22)  (0.45,0.28,0.32,1.05)
+eval N=8: base pass 1.37s, nap stream 1.59s, control stream 0.67s
+dev prose docs at N=8: 128  at N=4: 256
+EXIT 0

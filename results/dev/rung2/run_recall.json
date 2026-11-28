@@ -1,0 +1,33 @@
+{
+ "mode": "recall",
+ "split": "dev",
+ "arms": [
+  "base",
+  "nap_gates",
+  "control_gates",
+  "nap_all@0.25",
+  "nap_all@1.0"
+ ],
+ "args": {
+  "mode": "recall",
+  "log": "None",
+  "split": "dev",
+  "nap": "results/rung2/train/nap_s0/gates.pt",
+  "control": "results/rung2/train/control_s0/gates.pt",
+  "arms": "all",
+  "n_windows": "8",
+  "n": "200",
+  "start": "0",
+  "seed": "1",
+  "config": "/content/nap-lm/experiments/config.json",
+  "tag": "",
+  "merge": "None"
+ },
+ "checkpoints": {
+  "nap_gates": "results/rung2/train/nap_s0/gates.pt",
+  "control_gates": "results/rung2/train/control_s0/gates.pt"
+ },
+ "device": "Tesla T4",
+ "torch": "2.14.1+cu130",
+ "transformers": "5.22.1"
+}

@@ -1,0 +1,40 @@
+# Lines of /content/logs/control_tune.log as read from the live VM (via `colab exec`, tail/grep) before the session
+# was terminated by the server at 2026-11-28 14:45:55 UTC. The run's files (checkpoints, per-document rows) were on
+# that VM and are lost; only these printed lines survive. Per-layer tables and progress lines were filtered out.
+# Script: control learning-rate check (100k tokens each, seed 0, N=8, accum 4), then a 1M-token run at the chosen lr.
+=== main chain finished; control learning-rate check
+=== train control lr 1e-2
+arm control  lr 0.01  48 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121530367 < tail 121745019
+  step 4  docs 16/48  loss-base (last 16 docs) +0.01529  gate mean 0.9998  3.45 s/doc  peak 8.63 GiB
+  step 8  docs 32/48  loss-base (last 16 docs) +0.01463  gate mean 0.9997  3.38 s/doc  peak 8.63 GiB
+  step 12  docs 48/48  loss-base (last 16 docs) +0.00446  gate mean 0.9996  3.44 s/doc  peak 8.63 GiB
+done: results/rung2/train/lrcheck_control_lr1e-2/gates.pt
+=== eval control lr 1e-2
+prose (prose_lrcheck_control_lr1e-2.jsonl): 128 documents of 8 windows; loss over windows 1..N-1.
+| base | 2.50118 |  |
+| control_gates | 2.50314 | -0.00195 [-0.00340, -0.00050] |
+=== train control lr 1e-3
+arm control  lr 0.001  48 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121530367 < tail 121745019
+  step 4  docs 16/48  loss-base (last 16 docs) -0.00134  gate mean 1.0000  3.47 s/doc  peak 8.63 GiB
+  step 8  docs 32/48  loss-base (last 16 docs) -0.00254  gate mean 1.0000  3.36 s/doc  peak 8.63 GiB
+  step 12  docs 48/48  loss-base (last 16 docs) -0.00314  gate mean 1.0000  3.42 s/doc  peak 8.63 GiB
+done: results/rung2/train/lrcheck_control_lr1e-3/gates.pt
+=== eval control lr 1e-3
+prose (prose_lrcheck_control_lr1e-3.jsonl): 128 documents of 8 windows; loss over windows 1..N-1.
+| base | 2.50118 |  |
+| control_gates | 2.49698 | +0.00420 [+0.00354, +0.00485] |
+=== train control lr 1e-4
+arm control  lr 0.0001  48 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121530367 < tail 121745019
+  step 4  docs 16/48  loss-base (last 16 docs) -0.00026  gate mean 1.0000  3.47 s/doc  peak 8.63 GiB
+  step 8  docs 32/48  loss-base (last 16 docs) -0.00078  gate mean 1.0000  3.38 s/doc  peak 8.63 GiB
+  step 12  docs 48/48  loss-base (last 16 docs) -0.00130  gate mean 1.0000  3.43 s/doc  peak 8.63 GiB
+done: results/rung2/train/lrcheck_control_lr1e-4/gates.pt
+=== eval control lr 1e-4
+prose (prose_lrcheck_control_lr1e-4.jsonl): 128 documents of 8 windows; loss over windows 1..N-1.
+| base | 2.50118 |  |
+| control_gates | 2.49971 | +0.00147 [+0.00129, +0.00166] |
+=== chosen control lr 1e-3
+arm control  lr 0.001  488 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121702399 < tail 121745019
+  step 10  docs 40/488  loss-base (last 40 docs) -0.00183  gate mean 1.0000  3.43 s/doc  peak 8.63 GiB
+  step 20  docs 80/488  loss-base (last 40 docs) -0.00514  gate mean 1.0000  3.40 s/doc  peak 8.63 GiB
+# (last line read at 14:34:59 UTC; the session was terminated at 14:45:55 UTC, mid-run)

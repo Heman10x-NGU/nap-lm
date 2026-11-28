@@ -1,0 +1,207 @@
+=== rung-1 tests
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (262210 > 131072). Running this sequence through the model will result in indexing errors
+model Qwen/Qwen3-0.6B-Base@da87bfb6  torch.float32  attn=sdpa  text: 2048 tokens of WikiText validation, 8 windows of 256
+
+a. chunked awake decoding with the cache == one cache-free forward
+   vs cache-free forward:        max |logit diff| = 3.719e-04   top token identical at all 2048 positions: True
+   vs stock DynamicCache, chunked: max |logit diff| = 0.000e+00   top token identical: True   max |K/V diff| over all 28 layers = 0.000e+00 (largest |K| entry is 483)
+   PASS (bit-identical to the stock cached forward; within float32 tolerance of the cache-free forward)
+
+b. nap with the plain writer reproduces the stored entries (window 3, positions 768..1023)
+   max |cand - stored| over layers 13..27, K and V = 0.000e+00   (block calls: 16)
+   write=0.05: max |logit diff| on windows 4..7 vs no nap = 0.000e+00
+   write=0.25: max |logit diff| on windows 4..7 vs no nap = 0.000e+00
+   write=1.0 : max |logit diff| on windows 4..7 vs no nap = 0.000e+00
+   PASS (exact)
+
+c. damped nap: prefix read-only, layers 0..12 untouched, layers 13..27 change
+   prefix list holds the same tensor objects, equal to clones taken before, version counters unchanged: True
+   block calls per nap: damped 20, undamped 20, plain 16  (design: 20 / 20 / 16)
+   after commit (every write): layers 0..12 bit-identical; positions before the window bit-identical at all layers; every layer 13..27 changed
+   relative change |cand-old|/|old| (Frobenius over the window), damped | undamped:
+   layer      K        V    |     K        V
+      13  0.0559   0.1088  |  0.1931   0.3590
+      14  0.0628   0.1506  |  0.2115   0.4960
+      15  0.0427   0.1702  |  0.1316   0.5138
+      16  0.0868   0.1622  |  0.2513   0.4896
+      17  0.0476   0.1308  |  0.1616   0.4649
+      18  0.0605   0.1032  |  0.2180   0.3876
+      19  0.0473   0.0891  |  0.1785   0.3501
+      20  0.0467   0.0714  |  0.1812   0.2925
+      21  0.0380   0.0672  |  0.1524   0.2788
+      22  0.0383   0.0601  |  0.1539   0.2511
+      23  0.0401   0.0602  |  0.1628   0.2516
+      24  0.0429   0.0573  |  0.1712   0.2398
+      25  0.0430   0.0556  |  0.1748   0.2370
+      26  0.0416   0.0561  |  0.1710   0.2391
+      27  0.0230   0.0625  |  0.0940   0.2574
+   PASS
+
+d. commit: write=0 is exactly the input; the input is never mutated
+   commit(write=0) == input, bit for bit, all 28 layers: True
+   input equal to its clone and version counters unchanged after commits at write 0, 0.05, 0.25, 1 (nap, random, rescale candidates): True
+   PASS
+
+e. random control: change norm equals the nap's per token, head and layer, for K and V
+   candidate level: max relative mismatch |rand-old| vs |cand-old| = 8.808e-07
+   after commit write=0.05: max relative mismatch of the committed change = 3.636e-05   (max |cosine| between random and nap change, per layer: 0.008)
+   after commit write=0.25: max relative mismatch of the committed change = 9.752e-06   (max |cosine| between random and nap change, per layer: 0.008)
+   after commit write=1.0 : max relative mismatch of the committed change = 8.808e-07   (max |cosine| between random and nap change, per layer: 0.008)
+   rescale control: max |mean ratio(rescale) - mean ratio(nap)| over layers, K and V = 1.192e-07
+   PASS
+
+g. starting later windows at layer 13 from the stored state equals a full 28-layer read of the edited cache
+   max |logit diff| shortcut vs full = 0.000e+00   (for scale: the edit itself moves these logits by up to 7.577e-01)
+   PASS (exact)
+
+f. speed and peak GPU memory (GTX 1660 Ti, float32), nothing else held on the GPU
+   allocated before timing (weights + the 2,048-token text): 2.23 GiB
+   awake decoding of 2048 tokens in 256-token windows: 0.99 s  (2077 tokens/s)  peak 3.56 GiB
+   one damped nap on one 256-token window with a 1792-token prefix: 0.105 s  (2431 tokens/s, 20 block calls)  peak 2.81 GiB (cache of 2,048 tokens held)
+   one awake window at layers 13..27 only (15 block calls), same prefix: 0.081 s  peak 3.22 GiB
+   (reported, not asserted)
+
+ALL IDENTITY TESTS PASSED
+   sanity_all_write0  write 0.0   saved log p -0.454918  literal -0.454918  identical: True
+
+60 arm rows recomputed literally; all bit-identical. PASS
+=== train nap lr 1e-2
+arm nap  lr 0.01  48 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121530367 < tail 121745019
+  step 4  docs 16/48  loss-base (last 16 docs) -0.00006  gate mean 0.9500  4.27 s/doc  peak 9.08 GiB
+  step 8  docs 32/48  loss-base (last 16 docs) -0.00013  gate mean 0.9499  4.20 s/doc  peak 9.08 GiB
+  step 12  docs 48/48  loss-base (last 16 docs) -0.00010  gate mean 0.9498  4.21 s/doc  peak 9.08 GiB
+done: results/rung2/train/lrcheck_nap_lr1e-2/gates.pt
+=== eval nap lr 1e-2
+prose on dev: arms ('base', 'nap_gates') -> /content/nap-lm/results/dev/rung2/prose_lrcheck_lr1e-2.jsonl
+  prose doc 10/128  3.1 s/doc  (elapsed 29s)
+  prose doc 20/128  2.9 s/doc  (elapsed 60s)
+  prose doc 30/128  2.9 s/doc  (elapsed 89s)
+  prose doc 40/128  3.0 s/doc  (elapsed 118s)
+  prose doc 50/128  2.9 s/doc  (elapsed 147s)
+  prose doc 60/128  2.9 s/doc  (elapsed 176s)
+  prose doc 70/128  2.9 s/doc  (elapsed 206s)
+  prose doc 80/128  2.9 s/doc  (elapsed 235s)
+  prose doc 90/128  2.9 s/doc  (elapsed 264s)
+  prose doc 100/128  2.9 s/doc  (elapsed 294s)
+  prose doc 110/128  2.9 s/doc  (elapsed 323s)
+  prose doc 120/128  2.9 s/doc  (elapsed 352s)
+  prose doc 128/128  2.9 s/doc  (elapsed 375s)
+
+prose (prose_lrcheck_lr1e-2.jsonl): 128 documents of 8 windows; loss over windows 1..N-1. Gain = base loss - arm loss (positive = better), nats/token, 95% paired bootstrap over documents.
+| arm | mean loss | gain vs base |
+|---|---:|---:|
+| base | 2.5012 |  |
+| nap_gates | 2.5010 | +0.0002 [+0.0002, +0.0002] |
+
+nap_gates: mean keep (1 = old entry kept, 0 = candidate written), per layer, over all entries of all windows of the 128 documents
+| layer | K | V |
+|---:|---:|---:|
+| 13 | 0.9498 | 0.9498 |
+| 14 | 0.9498 | 0.9499 |
+| 15 | 0.9498 | 0.9497 |
+| 16 | 0.9497 | 0.9497 |
+| 17 | 0.9497 | 0.9497 |
+| 18 | 0.9498 | 0.9497 |
+| 19 | 0.9500 | 0.9498 |
+| 20 | 0.9498 | 0.9499 |
+| 21 | 0.9499 | 0.9497 |
+| 22 | 0.9498 | 0.9499 |
+| 23 | 0.9500 | 0.9498 |
+| 24 | 0.9498 | 0.9497 |
+| 25 | 0.9500 | 0.9498 |
+| 26 | 0.9499 | 0.9497 |
+| 27 | 0.9500 | 0.9500 |
+=== train nap lr 3e-2
+arm nap  lr 0.03  48 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121530367 < tail 121745019
+  step 4  docs 16/48  loss-base (last 16 docs) -0.00009  gate mean 0.9498  4.27 s/doc  peak 9.08 GiB
+  step 8  docs 32/48  loss-base (last 16 docs) -0.00021  gate mean 0.9493  4.21 s/doc  peak 9.08 GiB
+  step 12  docs 48/48  loss-base (last 16 docs) -0.00024  gate mean 0.9488  4.21 s/doc  peak 9.08 GiB
+done: results/rung2/train/lrcheck_nap_lr3e-2/gates.pt
+=== eval nap lr 3e-2
+prose on dev: arms ('base', 'nap_gates') -> /content/nap-lm/results/dev/rung2/prose_lrcheck_lr3e-2.jsonl
+  prose doc 10/128  3.1 s/doc  (elapsed 30s)
+  prose doc 20/128  2.9 s/doc  (elapsed 60s)
+  prose doc 30/128  2.9 s/doc  (elapsed 88s)
+  prose doc 40/128  3.0 s/doc  (elapsed 118s)
+  prose doc 50/128  2.9 s/doc  (elapsed 147s)
+  prose doc 60/128  2.9 s/doc  (elapsed 176s)
+  prose doc 70/128  2.9 s/doc  (elapsed 205s)
+  prose doc 80/128  2.9 s/doc  (elapsed 235s)
+  prose doc 90/128  3.0 s/doc  (elapsed 264s)
+  prose doc 100/128  2.9 s/doc  (elapsed 294s)
+  prose doc 110/128  2.9 s/doc  (elapsed 323s)
+  prose doc 120/128  2.9 s/doc  (elapsed 352s)
+  prose doc 128/128  2.9 s/doc  (elapsed 376s)
+
+prose (prose_lrcheck_lr3e-2.jsonl): 128 documents of 8 windows; loss over windows 1..N-1. Gain = base loss - arm loss (positive = better), nats/token, 95% paired bootstrap over documents.
+| arm | mean loss | gain vs base |
+|---|---:|---:|
+| base | 2.5012 |  |
+| nap_gates | 2.5008 | +0.0004 [+0.0004, +0.0004] |
+
+nap_gates: mean keep (1 = old entry kept, 0 = candidate written), per layer, over all entries of all windows of the 128 documents
+| layer | K | V |
+|---:|---:|---:|
+| 13 | 0.9486 | 0.9484 |
+| 14 | 0.9487 | 0.9486 |
+| 15 | 0.9487 | 0.9482 |
+| 16 | 0.9481 | 0.9479 |
+| 17 | 0.9480 | 0.9479 |
+| 18 | 0.9484 | 0.9479 |
+| 19 | 0.9491 | 0.9485 |
+| 20 | 0.9487 | 0.9490 |
+| 21 | 0.9488 | 0.9480 |
+| 22 | 0.9484 | 0.9487 |
+| 23 | 0.9494 | 0.9486 |
+| 24 | 0.9486 | 0.9485 |
+| 25 | 0.9492 | 0.9486 |
+| 26 | 0.9489 | 0.9483 |
+| 27 | 0.9498 | 0.9497 |
+=== train nap lr 1e-1
+arm nap  lr 0.1  48 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121530367 < tail 121745019
+  step 4  docs 16/48  loss-base (last 16 docs) -0.00020  gate mean 0.9473  4.26 s/doc  peak 9.08 GiB
+  step 8  docs 32/48  loss-base (last 16 docs) -0.00061  gate mean 0.9425  4.21 s/doc  peak 9.08 GiB
+  step 12  docs 48/48  loss-base (last 16 docs) -0.00088  gate mean 0.9372  4.21 s/doc  peak 9.08 GiB
+done: results/rung2/train/lrcheck_nap_lr1e-1/gates.pt
+=== eval nap lr 1e-1
+prose on dev: arms ('base', 'nap_gates') -> /content/nap-lm/results/dev/rung2/prose_lrcheck_lr1e-1.jsonl
+  prose doc 10/128  3.1 s/doc  (elapsed 30s)
+  prose doc 20/128  2.9 s/doc  (elapsed 60s)
+  prose doc 30/128  2.9 s/doc  (elapsed 88s)
+  prose doc 40/128  3.0 s/doc  (elapsed 118s)
+  prose doc 50/128  2.9 s/doc  (elapsed 147s)
+  prose doc 60/128  2.9 s/doc  (elapsed 176s)
+  prose doc 70/128  3.0 s/doc  (elapsed 205s)
+  prose doc 80/128  2.9 s/doc  (elapsed 235s)
+  prose doc 90/128  2.9 s/doc  (elapsed 264s)
+  prose doc 100/128  2.9 s/doc  (elapsed 293s)
+  prose doc 110/128  2.9 s/doc  (elapsed 323s)
+  prose doc 120/128  2.9 s/doc  (elapsed 352s)
+  prose doc 128/128  2.9 s/doc  (elapsed 376s)
+
+prose (prose_lrcheck_lr1e-1.jsonl): 128 documents of 8 windows; loss over windows 1..N-1. Gain = base loss - arm loss (positive = better), nats/token, 95% paired bootstrap over documents.
+| arm | mean loss | gain vs base |
+|---|---:|---:|
+| base | 2.5012 |  |
+| nap_gates | 2.4997 | +0.0014 [+0.0013, +0.0016] |
+
+nap_gates: mean keep (1 = old entry kept, 0 = candidate written), per layer, over all entries of all windows of the 128 documents
+| layer | K | V |
+|---:|---:|---:|
+| 13 | 0.9364 | 0.9343 |
+| 14 | 0.9370 | 0.9352 |
+| 15 | 0.9365 | 0.9323 |
+| 16 | 0.9325 | 0.9297 |
+| 17 | 0.9317 | 0.9295 |
+| 18 | 0.9340 | 0.9296 |
+| 19 | 0.9375 | 0.9352 |
+| 20 | 0.9377 | 0.9380 |
+| 21 | 0.9360 | 0.9316 |
+| 22 | 0.9351 | 0.9352 |
+| 23 | 0.9413 | 0.9364 |
+| 24 | 0.9367 | 0.9365 |
+| 25 | 0.9395 | 0.9357 |
+| 26 | 0.9381 | 0.9334 |
+| 27 | 0.9472 | 0.9456 |
+EXIT 0

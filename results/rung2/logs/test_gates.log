@@ -1,0 +1,87 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<02:21,  2.19it/s]Loading weights:  44%|████▍     | 137/310 [00:00<00:00, 321.16it/s]Loading weights:  69%|██████▊   | 213/310 [00:00<00:00, 358.54it/s]Loading weights:  88%|████████▊ | 274/310 [00:00<00:00, 372.53it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 313.77it/s]
+model Qwen/Qwen3-0.6B-Base@da87bfb6  torch.float32  Tesla T4  torch 2.14.1+cu130
+
+a. gates bypassed: the streaming forward is the untouched base model
+   8 windows of 256 tokens; max |logit diff| bypass vs 28-layer windowed read = 0.000e+00, vs stock transformers cached forward = 0.000e+00
+   per-window summed loss of the bypass == base pass's, all windows 1..7: True
+   control (rescale) gates at initialisation (factor exactly 1): max |logit diff| vs base = 0.000e+00
+   PASS (bit-identical)
+
+b. constant gates keep = 1 - write reproduce rung1.nap_all (development items, validation seed 1); tolerance 0.0005 nats
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (262210 > 131072). Running this sequence through the model will result in indexing errors
+   validation-1-0: base log p -0.330914 (gates.base_pass identical: True)
+      write 0.0   nap_all -0.330914  gated forward -0.330914  |diff| 0.00e+00  max |diff| over the 20 words 0.00e+00   (rung-1 saved T4 fp32 batch-1 run: -0.330914)
+      write 0.25  nap_all -0.328824  gated forward -0.328824  |diff| 6.57e-07  max |diff| over the 20 words 1.20e-05   (rung-1 saved T4 fp32 batch-1 run: -0.328824)
+      write 1.0   nap_all -0.341876  gated forward -0.341876  |diff| 0.00e+00  max |diff| over the 20 words 0.00e+00   (rung-1 saved T4 fp32 batch-1 run: -0.341876)
+   validation-1-1: base log p -0.469992 (gates.base_pass identical: True)
+      write 0.0   nap_all -0.469992  gated forward -0.469992  |diff| 0.00e+00  max |diff| over the 20 words 0.00e+00   (rung-1 saved T4 fp32 batch-1 run: -0.469992)
+      write 0.25  nap_all -0.461179  gated forward -0.461184  |diff| 4.47e-06  max |diff| over the 20 words 1.90e-05   (rung-1 saved T4 fp32 batch-1 run: -0.461179)
+      write 1.0   nap_all -0.464202  gated forward -0.464202  |diff| 0.00e+00  max |diff| over the 20 words 0.00e+00   (rung-1 saved T4 fp32 batch-1 run: -0.464202)
+   validation-1-2: base log p -1.428155 (gates.base_pass identical: True)
+      write 0.0   nap_all -1.428155  gated forward -1.428155  |diff| 0.00e+00  max |diff| over the 20 words 0.00e+00   (rung-1 saved T4 fp32 batch-1 run: -1.428155)
+      write 0.25  nap_all -1.467346  gated forward -1.467333  |diff| 1.32e-05  max |diff| over the 20 words 1.30e-05   (rung-1 saved T4 fp32 batch-1 run: -1.467346)
+      write 1.0   nap_all -1.597056  gated forward -1.597056  |diff| 0.00e+00  max |diff| over the 20 words 0.00e+00   (rung-1 saved T4 fp32 batch-1 run: -1.597056)
+   write 0: identical to nap_all and to base, bit for bit. writes 0.25 / 1.0: worst |diff| 1.90e-05
+   PASS
+
+c. gradients at initialisation; the backbone is frozen
+   backbone parameters with requires_grad: 0
+   nap     gates (92160 parameters), 1024-token document, loss 2.2698: smallest gradient norm over the 30 (layer, K/V) slices of w1, w2, b = 1.496e-06; all finite: True
+      layer  |dK w1|     |dK w2|     |dK b|      |dV w1|     |dV w2|     |dV b|
+         13  1.948e-05  1.893e-05  1.523e-05  1.314e-05  1.413e-05  1.602e-05
+         14  2.301e-05  2.329e-05  1.631e-05  1.358e-05  1.432e-05  1.840e-05
+         15  2.248e-05  2.310e-05  1.599e-05  1.839e-05  2.073e-05  2.075e-05
+         16  5.662e-05  5.783e-05  3.827e-05  2.618e-05  2.636e-05  2.622e-05
+         17  2.845e-05  2.801e-05  2.514e-05  1.722e-05  1.732e-05  1.767e-05
+         18  4.353e-05  4.273e-05  2.484e-05  1.633e-05  1.426e-05  1.364e-05
+         19  1.899e-05  1.897e-05  1.511e-05  9.939e-06  9.342e-06  1.007e-05
+         20  2.086e-05  2.065e-05  1.338e-05  7.962e-06  7.801e-06  7.630e-06
+         21  2.460e-05  2.439e-05  1.588e-05  1.140e-05  1.176e-05  9.978e-06
+         22  3.420e-05  3.423e-05  2.404e-05  8.352e-06  8.167e-06  7.639e-06
+         23  1.950e-05  1.951e-05  1.434e-05  5.289e-06  5.643e-06  4.929e-06
+         24  1.720e-05  1.753e-05  1.231e-05  6.136e-06  5.586e-06  4.891e-06
+         25  1.234e-05  1.246e-05  9.716e-06  6.523e-06  8.295e-06  6.433e-06
+         26  2.596e-05  2.560e-05  1.532e-05  6.852e-06  6.678e-06  7.086e-06
+         27  2.091e-06  2.446e-06  1.496e-06  2.099e-06  2.290e-06  2.003e-06
+      after 3 Adam steps: every gate tensor changed: True
+   control gates (92160 parameters), 1024-token document, loss 2.2698: smallest gradient norm over the 30 (layer, K/V) slices of w1, w2, b = 8.875e-04; all finite: True
+      layer  |dK w1|     |dK w2|     |dK b|      |dV w1|     |dV w2|     |dV b|
+         13  2.139e-02  2.139e-02  6.611e-03  7.400e-03  7.400e-03  2.370e-03
+         14  1.017e-01  1.017e-01  1.231e-02  5.899e-03  5.899e-03  1.853e-03
+         15  1.055e-01  1.055e-01  1.009e-02  4.640e-03  4.640e-03  2.511e-03
+         16  1.283e-01  1.283e-01  1.659e-02  5.067e-03  5.067e-03  2.841e-03
+         17  1.605e-01  1.605e-01  1.571e-02  5.411e-03  5.411e-03  2.655e-03
+         18  2.255e-01  2.255e-01  2.277e-02  5.362e-03  5.362e-03  2.433e-03
+         19  1.180e-01  1.180e-01  1.343e-02  4.115e-03  4.115e-03  1.820e-03
+         20  1.914e-01  1.914e-01  2.097e-02  4.214e-03  4.214e-03  1.948e-03
+         21  1.974e-01  1.974e-01  2.243e-02  5.475e-03  5.475e-03  2.230e-03
+         22  1.109e-01  1.109e-01  1.505e-02  4.593e-03  4.593e-03  2.047e-03
+         23  2.147e-01  2.147e-01  2.458e-02  2.634e-03  2.634e-03  1.013e-03
+         24  6.910e-02  6.910e-02  1.087e-02  3.693e-03  3.693e-03  1.207e-03
+         25  8.514e-02  8.514e-02  1.200e-02  4.122e-03  4.122e-03  1.518e-03
+         26  3.733e-01  3.733e-01  3.473e-02  5.688e-03  5.688e-03  2.287e-03
+         27  4.168e-01  4.168e-01  2.658e-02  1.017e-03  1.017e-03  8.875e-04
+      after 3 Adam steps: every gate tensor changed: True
+   backbone sha256 before f82ea0868acec88f  after f82ea0868acec88f  identical: True; no backbone parameter has a .grad: True
+   PASS
+
+d. directional finite differences of the loss w.r.t. the gate biases, 768-token document; central, eps 0.01; pass if |fd - autograd| <= 0.01*|autograd| + 1e-06/eps
+   nap     sign(grad): autograd +1.293705e-02  fd +1.295209e-02  |diff| 1.50e-05  (rel 1.16e-03, allowed 2.29e-04)
+                         with live candidates (the full derivative, not asserted) fd +1.296401e-02: the stop-gradient leaves out +2.696e-05 (+0.2%)
+   nap     random +-1: autograd -1.097140e-04  fd -1.192093e-04  |diff| 9.50e-06  (rel 8.65e-02, allowed 1.01e-04)
+                         with live candidates (the full derivative, not asserted) fd -1.072884e-04: the stop-gradient leaves out +2.426e-06 (-2.3%)
+   control sign(grad): autograd +3.129806e+00  fd +3.113371e+00  |diff| 1.64e-02  (rel 5.25e-03, allowed 3.14e-02)
+   control random +-1: autograd -1.726663e-02  fd -1.717806e-02  |diff| 8.86e-05  (rel 5.13e-03, allowed 2.73e-04)
+   (nap gates: the finite differences reuse the candidates of the unperturbed run, i.e. they differentiate the objective autograd differentiates)
+   PASS
+
+e. determinism: the same seed gives the same first three training losses (nap and control, 2-window documents, one document per step)
+   nap     run 1: ['doc 160957: 2.4436042', 'doc 185186: 2.3648996', 'doc 61371: 2.6494238']
+   nap     run 2: ['doc 160957: 2.4436042', 'doc 185186: 2.3648996', 'doc 61371: 2.6494238']
+   control run 1: ['doc 160957: 2.4438198', 'doc 185186: 2.7163033', 'doc 61371: 2.9775977']
+   control run 2: ['doc 160957: 2.4438198', 'doc 185186: 2.7163033', 'doc 61371: 2.9775977']
+   PASS (identical)
+
+ALL GATE TESTS PASSED
+EXIT 0

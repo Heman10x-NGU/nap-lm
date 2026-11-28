@@ -2,7 +2,7 @@
 
 **Can a frozen language model improve its own notes by re-reading what it just read?**
 
-Status: the wiring tests pass, the no-training test has development results, and its held-out run is frozen in [DESIGN.md](DESIGN.md). Results will be written up here whatever they show.
+Status: the wiring tests pass; the no-training test has its held-out result (below); training the gates on prose did not fix recall; a set of no-training variants has found where the damage comes from and one candidate that avoids it, now being checked on fresh items. Every finding, with its files and the command that rebuilds it, is logged in [FINDINGS.md](FINDINGS.md).
 
 ## The idea in plain words
 
@@ -46,6 +46,20 @@ All 3,000 sanity checks (a nap that changes nothing, on every item) match the un
 
 **How it was run.** A Colab T4 in half precision, 2.6 seconds per document for all 19 versions, 44 minutes in total. Half precision was checked first against full precision on 200 development documents: every arm's mean change agrees within 0.0007 nats. Per-document results are in `results/`, and `python experiments/report.py arms --split test --seed 1 --tag _t4fp16` rebuilds every number above without a GPU.
 
+## Results so far: after the held-out run
+
+Development data only, so read these as leads. Details and full tables are in [FINDINGS.md](FINDINGS.md).
+
+- **Training the gates on ordinary text did not help.** 92,160 gate values trained on prose learned to write about
+  a fifth of each rewrite. Prose loss improved by 0.005 nats per token; planted-fact recall got worse by 0.107 nats,
+  the same as an untrained nap at full strength. A control with no nap gained nearly as much on prose, so even the
+  prose gain is probably not from the nap.
+- **The damage comes from rewriting the values, in layers 13–15.** Rewriting only the keys costs nothing when every
+  chunk is napped (+0.000 nats) and more than doubles the gain from napping a single chunk (+0.097 against +0.042).
+- **Letting the nap look both ways inside a chunk is far worse** (−0.41 nats). A frozen model has never read that way.
+- **One candidate:** re-running layers 16–19 in place of 12–15 is the only variant of 23 where napping every chunk
+  raised recall (+0.053 nats, interval [+0.013, +0.094], 200 items). It is being checked on 400 fresh items.
+
 ## How we will know
 
 Not by a benchmark score going up. A score can move for reasons that have nothing to do with memory, which is what [loop-lab](https://github.com/Heman10x-NGU/loop-lab) found for a related trick.
@@ -83,7 +97,7 @@ Pass/fail thresholds, sample sizes and controls are fixed in [DESIGN.md](DESIGN.
 
 ## Model and hardware
 
-Qwen3-0.6B-Base on a single 6 GB GTX 1660 Ti. The same model and harness as loop-lab, where a per-layer probe already shows which layers tolerate being re-run.
+Qwen3-0.6B-Base. Development started on a single 6 GB GTX 1660 Ti; experiment runs are now on a free-tier Colab T4 in half precision, checked against full precision. The same model and harness as loop-lab, where a per-layer probe already shows which layers tolerate being re-run.
 
 ## Sources
 

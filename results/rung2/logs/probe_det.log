@@ -1,0 +1,7 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<02:08,  2.41it/s]Loading weights:  47%|████▋     | 146/310 [00:00<00:00, 368.36it/s]Loading weights:  74%|███████▎  | 228/310 [00:00<00:00, 399.22it/s]Loading weights:  95%|█████████▍| 293/310 [00:00<00:00, 416.59it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 353.22it/s]
+det=False control: gradients identical over 3 runs: False; max |diff| 1.192e-07; seconds [2.58, 2.59, 2.61]; peak 8.62 GiB
+det=False nap: gradients identical over 3 runs: False; max |diff| 5.766e-10; seconds [3.27, 3.3, 3.32]; peak 9.08 GiB
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<02:17,  2.25it/s]Loading weights:  41%|████      | 126/310 [00:00<00:00, 301.68it/s]Loading weights:  63%|██████▎   | 196/310 [00:00<00:00, 342.67it/s]Loading weights:  82%|████████▏ | 253/310 [00:00<00:00, 359.93it/s]Loading weights:  98%|█████████▊| 304/310 [00:00<00:00, 368.96it/s]Loading weights: 100%|██████████| 310/310 [00:00<00:00, 310.07it/s]
+det=True control: gradients identical over 3 runs: True; max |diff| 0.000e+00; seconds [2.94, 2.96, 2.96]; peak 8.62 GiB
+det=True nap: gradients identical over 3 runs: True; max |diff| 0.000e+00; seconds [3.7, 3.72, 3.76]; peak 9.08 GiB
+EXIT 0

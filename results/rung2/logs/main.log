@@ -1,0 +1,212 @@
+=== train nap lr 1e-1
+arm nap  lr 0.1  488 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121702399 < tail 121745019
+  step 10  docs 40/488  loss-base (last 40 docs) -0.00042  gate mean 0.9399  4.16 s/doc  peak 9.08 GiB
+  step 20  docs 80/488  loss-base (last 40 docs) -0.00172  gate mean 0.9260  4.21 s/doc  peak 9.08 GiB
+  step 30  docs 120/488  loss-base (last 40 docs) -0.00247  gate mean 0.9137  4.21 s/doc  peak 9.08 GiB
+  step 40  docs 160/488  loss-base (last 40 docs) -0.00335  gate mean 0.9014  4.21 s/doc  peak 9.08 GiB
+  step 50  docs 200/488  loss-base (last 40 docs) -0.00328  gate mean 0.8905  4.18 s/doc  peak 9.08 GiB
+  step 60  docs 240/488  loss-base (last 40 docs) -0.00328  gate mean 0.8812  4.17 s/doc  peak 9.08 GiB
+  step 70  docs 280/488  loss-base (last 40 docs) -0.00377  gate mean 0.8711  4.21 s/doc  peak 9.08 GiB
+  step 80  docs 320/488  loss-base (last 40 docs) -0.00431  gate mean 0.8640  4.22 s/doc  peak 9.08 GiB
+  step 90  docs 360/488  loss-base (last 40 docs) -0.00404  gate mean 0.8577  4.22 s/doc  peak 9.08 GiB
+  step 100  docs 400/488  loss-base (last 40 docs) -0.00461  gate mean 0.8499  4.20 s/doc  peak 9.08 GiB
+  step 110  docs 440/488  loss-base (last 40 docs) -0.00529  gate mean 0.8437  4.22 s/doc  peak 9.08 GiB
+  step 120  docs 480/488  loss-base (last 40 docs) -0.00540  gate mean 0.8367  4.20 s/doc  peak 9.08 GiB
+  step 122  docs 488/488  loss-base (last 40 docs) -0.00535  gate mean 0.8359  4.20 s/doc  peak 9.08 GiB
+done: results/rung2/train/nap_s0/gates.pt
+=== train control lr 1e-1
+arm control  lr 0.1  488 documents of 2048 tokens  accum 4  92160 gate parameters  last token used 121702399 < tail 121745019
+  step 10  docs 40/488  loss-base (last 40 docs) +0.62196  gate mean 0.9914  3.43 s/doc  peak 8.63 GiB
+  step 20  docs 80/488  loss-base (last 40 docs) +0.35700  gate mean 0.9822  3.42 s/doc  peak 8.63 GiB
+  step 30  docs 120/488  loss-base (last 40 docs) +0.28746  gate mean 0.9781  3.41 s/doc  peak 8.63 GiB
+  step 40  docs 160/488  loss-base (last 40 docs) +0.24145  gate mean 0.9750  3.41 s/doc  peak 8.63 GiB
+  step 50  docs 200/488  loss-base (last 40 docs) +0.21974  gate mean 0.9730  3.42 s/doc  peak 8.63 GiB
+  step 60  docs 240/488  loss-base (last 40 docs) +0.19223  gate mean 0.9683  3.41 s/doc  peak 8.63 GiB
+  step 70  docs 280/488  loss-base (last 40 docs) +0.18338  gate mean 0.9665  3.41 s/doc  peak 8.63 GiB
+  step 80  docs 320/488  loss-base (last 40 docs) +0.17722  gate mean 0.9633  3.41 s/doc  peak 8.63 GiB
+  step 90  docs 360/488  loss-base (last 40 docs) +0.16887  gate mean 0.9594  3.40 s/doc  peak 8.63 GiB
+  step 100  docs 400/488  loss-base (last 40 docs) +0.15513  gate mean 0.9579  3.40 s/doc  peak 8.63 GiB
+  step 110  docs 440/488  loss-base (last 40 docs) +0.15807  gate mean 0.9542  3.40 s/doc  peak 8.63 GiB
+  step 120  docs 480/488  loss-base (last 40 docs) +0.14603  gate mean 0.9508  3.40 s/doc  peak 8.63 GiB
+  step 122  docs 488/488  loss-base (last 40 docs) +0.14003  gate mean 0.9505  3.40 s/doc  peak 8.63 GiB
+done: results/rung2/train/control_s0/gates.pt
+=== eval prose
+prose on dev: arms ('base', 'nap_gates', 'control_gates', 'nap_all@0.05', 'nap_all@0.25', 'nap_all@1.0') -> /content/nap-lm/results/dev/rung2/prose.jsonl
+  prose doc 10/128  8.4 s/doc  (elapsed 87s)
+  prose doc 20/128  8.5 s/doc  (elapsed 172s)
+  prose doc 30/128  8.6 s/doc  (elapsed 258s)
+  prose doc 40/128  8.6 s/doc  (elapsed 345s)
+  prose doc 50/128  8.6 s/doc  (elapsed 430s)
+  prose doc 60/128  8.5 s/doc  (elapsed 516s)
+  prose doc 70/128  8.6 s/doc  (elapsed 601s)
+  prose doc 80/128  8.6 s/doc  (elapsed 687s)
+  prose doc 90/128  8.5 s/doc  (elapsed 772s)
+  prose doc 100/128  8.5 s/doc  (elapsed 858s)
+  prose doc 110/128  8.5 s/doc  (elapsed 943s)
+  prose doc 120/128  8.5 s/doc  (elapsed 1028s)
+  prose doc 128/128  8.5 s/doc  (elapsed 1096s)
+
+prose (prose.jsonl): 128 documents of 8 windows; loss over windows 1..N-1. Gain = base loss - arm loss (positive = better), nats/token, 95% paired bootstrap over documents.
+| arm | mean loss | gain vs base |
+|---|---:|---:|
+| base | 2.50118 |  |
+| nap_gates | 2.49594 | +0.00524 [+0.00484, +0.00566] |
+| control_gates | 2.65112 | -0.14994 [-0.15498, -0.14498] |
+| nap_all@0.05 | 2.50110 | +0.00008 [+0.00007, +0.00010] |
+| nap_all@0.25 | 2.50084 | +0.00034 [+0.00027, +0.00042] |
+| nap_all@1.0 | 2.50087 | +0.00032 [+0.00000, +0.00063] |
+| nap_gates vs control_gates (control_gates loss - nap loss) | | +0.15518 [+0.15031, +0.16012] |
+
+nap_gates: mean keep (1 = old entry kept, 0 = candidate written), per layer, over all entries of all windows of the 128 documents
+| layer | K | V |
+|---:|---:|---:|
+| 13 | 0.8537 | 0.8073 |
+| 14 | 0.8589 | 0.8229 |
+| 15 | 0.8546 | 0.7824 |
+| 16 | 0.8389 | 0.7636 |
+| 17 | 0.8460 | 0.7929 |
+| 18 | 0.8352 | 0.7808 |
+| 19 | 0.8522 | 0.8136 |
+| 20 | 0.8729 | 0.8328 |
+| 21 | 0.8343 | 0.7754 |
+| 22 | 0.8529 | 0.8096 |
+| 23 | 0.8681 | 0.8298 |
+| 24 | 0.8722 | 0.8264 |
+| 25 | 0.8646 | 0.8461 |
+| 26 | 0.8657 | 0.8228 |
+| 27 | 0.9073 | 0.8721 |
+
+control_gates: mean factor 2*sigmoid(.) (1 = unchanged), per layer, over all entries of all windows of the 128 documents
+| layer | K | V |
+|---:|---:|---:|
+| 13 | 0.9621 | 0.9372 |
+| 14 | 1.0158 | 0.9739 |
+| 15 | 0.9441 | 0.8756 |
+| 16 | 1.0588 | 0.8964 |
+| 17 | 0.9869 | 0.9141 |
+| 18 | 1.0032 | 0.9368 |
+| 19 | 0.9870 | 0.9167 |
+| 20 | 0.9925 | 0.9749 |
+| 21 | 0.9879 | 0.8400 |
+| 22 | 0.9881 | 0.8880 |
+| 23 | 0.9256 | 0.8309 |
+| 24 | 1.0008 | 0.8827 |
+| 25 | 0.9514 | 0.9971 |
+| 26 | 0.9974 | 0.7946 |
+| 27 | 1.0193 | 0.9902 |
+=== eval recall
+recall on dev: arms ('base', 'nap_gates', 'control_gates', 'nap_all@0.25', 'nap_all@1.0') -> /content/nap-lm/results/dev/rung2/recall.jsonl
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] Token indices sequence length is longer than the specified maximum sequence length for this model (262210 > 131072). Running this sequence through the model will result in indexing errors
+  recall item 10/200  6.0 s/item  (elapsed 65s)
+  recall item 20/200  6.1 s/item  (elapsed 125s)
+  recall item 30/200  6.0 s/item  (elapsed 186s)
+  recall item 40/200  6.1 s/item  (elapsed 246s)
+  recall item 50/200  6.0 s/item  (elapsed 307s)
+  recall item 60/200  6.0 s/item  (elapsed 367s)
+  recall item 70/200  6.0 s/item  (elapsed 428s)
+  recall item 80/200  6.0 s/item  (elapsed 488s)
+  recall item 90/200  6.0 s/item  (elapsed 548s)
+  recall item 100/200  6.0 s/item  (elapsed 608s)
+  recall item 110/200  6.0 s/item  (elapsed 668s)
+  recall item 120/200  6.0 s/item  (elapsed 729s)
+  recall item 130/200  6.0 s/item  (elapsed 789s)
+  recall item 140/200  6.0 s/item  (elapsed 849s)
+  recall item 150/200  6.0 s/item  (elapsed 910s)
+  recall item 160/200  6.0 s/item  (elapsed 970s)
+  recall item 170/200  6.0 s/item  (elapsed 1030s)
+  recall item 180/200  6.0 s/item  (elapsed 1091s)
+  recall item 190/200  6.0 s/item  (elapsed 1151s)
+  recall item 200/200  6.0 s/item  (elapsed 1212s)
+
+prose (prose.jsonl): 128 documents of 8 windows; loss over windows 1..N-1. Gain = base loss - arm loss (positive = better), nats/token, 95% paired bootstrap over documents.
+| arm | mean loss | gain vs base |
+|---|---:|---:|
+| base | 2.50118 |  |
+| nap_gates | 2.49594 | +0.00524 [+0.00484, +0.00566] |
+| control_gates | 2.65112 | -0.14994 [-0.15498, -0.14498] |
+| nap_all@0.05 | 2.50110 | +0.00008 [+0.00007, +0.00010] |
+| nap_all@0.25 | 2.50084 | +0.00034 [+0.00027, +0.00042] |
+| nap_all@1.0 | 2.50087 | +0.00032 [+0.00000, +0.00063] |
+| nap_gates vs control_gates (control_gates loss - nap loss) | | +0.15518 [+0.15031, +0.16012] |
+
+nap_gates: mean keep (1 = old entry kept, 0 = candidate written), per layer, over all entries of all windows of the 128 documents
+| layer | K | V |
+|---:|---:|---:|
+| 13 | 0.8537 | 0.8073 |
+| 14 | 0.8589 | 0.8229 |
+| 15 | 0.8546 | 0.7824 |
+| 16 | 0.8389 | 0.7636 |
+| 17 | 0.8460 | 0.7929 |
+| 18 | 0.8352 | 0.7808 |
+| 19 | 0.8522 | 0.8136 |
+| 20 | 0.8729 | 0.8328 |
+| 21 | 0.8343 | 0.7754 |
+| 22 | 0.8529 | 0.8096 |
+| 23 | 0.8681 | 0.8298 |
+| 24 | 0.8722 | 0.8264 |
+| 25 | 0.8646 | 0.8461 |
+| 26 | 0.8657 | 0.8228 |
+| 27 | 0.9073 | 0.8721 |
+
+control_gates: mean factor 2*sigmoid(.) (1 = unchanged), per layer, over all entries of all windows of the 128 documents
+| layer | K | V |
+|---:|---:|---:|
+| 13 | 0.9621 | 0.9372 |
+| 14 | 1.0158 | 0.9739 |
+| 15 | 0.9441 | 0.8756 |
+| 16 | 1.0588 | 0.8964 |
+| 17 | 0.9869 | 0.9141 |
+| 18 | 1.0032 | 0.9368 |
+| 19 | 0.9870 | 0.9167 |
+| 20 | 0.9925 | 0.9749 |
+| 21 | 0.9879 | 0.8400 |
+| 22 | 0.9881 | 0.8880 |
+| 23 | 0.9256 | 0.8309 |
+| 24 | 1.0008 | 0.8827 |
+| 25 | 0.9514 | 0.9971 |
+| 26 | 0.9974 | 0.7946 |
+| 27 | 1.0193 | 0.9902 |
+
+recall (recall.jsonl): 200 items. Change = arm - base (positive = better), 95% paired bootstrap over items; accuracy among the 20 words, in points.
+| arm | answer log p | accuracy | change in log p vs base | change in accuracy vs base |
+|---|---:|---:|---:|---:|
+| base | -1.3267 | 77.0% |  |  |
+| nap_gates | -1.4335 | 76.5% | -0.1068 [-0.1363, -0.0790] | -0.5 [-3.5, +2.5] |
+| control_gates | -5.5317 | 57.5% | -4.2050 [-4.6598, -3.7725] | -19.5 [-26.5, -12.5] |
+| nap_all@0.25 | -1.3466 | 78.5% | -0.0199 [-0.0353, -0.0049] | +1.5 [+0.0, +3.5] |
+| nap_all@1.0 | -1.4398 | 77.5% | -0.1131 [-0.1746, -0.0527] | +0.5 [-3.0, +4.0] |
+| nap_gates vs control_gates | | | +4.0982 [+3.6637, +4.5535] | +19.0 [+12.0, +26.0] |
+| nap_all@0.25 vs control_gates | | | +4.1851 [+3.7526, +4.6402] | +21.0 [+14.0, +28.0] |
+| nap_all@1.0 vs control_gates | | | +4.0919 [+3.6557, +4.5472] | +20.0 [+13.0, +27.0] |
+=== curves
+
+results/rung2/train/nap_s0/log.json: 488 documents. Training loss - base loss on the same tokens (nats/token), mean over each tenth of training, with the mean gate value at the end of that tenth
+| documents | loss - base | standard error | gate mean |
+|---|---:|---:|---:|
+| 49 | -0.00058 | 0.00009 | 0.9357 |
+| 49 | -0.00213 | 0.00018 | 0.9187 |
+| 49 | -0.00279 | 0.00020 | 0.9047 |
+| 49 | -0.00343 | 0.00026 | 0.8912 |
+| 49 | -0.00324 | 0.00020 | 0.8788 |
+| 49 | -0.00407 | 0.00026 | 0.8691 |
+| 49 | -0.00402 | 0.00024 | 0.8597 |
+| 49 | -0.00445 | 0.00028 | 0.8506 |
+| 48 | -0.00522 | 0.00030 | 0.8437 |
+| 48 | -0.00521 | 0.00031 | 0.8359 |
+
+results/rung2/train/control_s0/log.json: 488 documents. Training loss - base loss on the same tokens (nats/token), mean over each tenth of training, with the mean gate value at the end of that tenth
+| documents | loss - base | standard error | gate mean |
+|---|---:|---:|---:|
+| 49 | +0.57924 | 0.06157 | 0.9884 |
+| 49 | +0.33289 | 0.00725 | 0.9794 |
+| 49 | +0.26137 | 0.00526 | 0.9762 |
+| 49 | +0.21795 | 0.00464 | 0.9730 |
+| 49 | +0.19670 | 0.00426 | 0.9682 |
+| 49 | +0.17899 | 0.00494 | 0.9649 |
+| 49 | +0.17738 | 0.00484 | 0.9608 |
+| 49 | +0.15917 | 0.00409 | 0.9583 |
+| 48 | +0.15458 | 0.00521 | 0.9542 |
+| 48 | +0.14558 | 0.00504 | 0.9505 |
+=== packed
+EXIT 0

@@ -1,0 +1,27 @@
+{
+ "mode": "prose",
+ "split": "dev",
+ "arms": [
+  "base",
+  "nap_gates"
+ ],
+ "args": {
+  "mode": "prose",
+  "split": "dev",
+  "nap": "results/rung2/train/lrcheck_nap_lr1e-2/gates.pt",
+  "control": "None",
+  "arms": "base,nap_gates",
+  "n_windows": "8",
+  "n": "0",
+  "start": "0",
+  "seed": "1",
+  "config": "/content/nap-lm/experiments/config.json",
+  "tag": "_lrcheck_lr1e-2"
+ },
+ "checkpoints": {
+  "nap_gates": "results/rung2/train/lrcheck_nap_lr1e-2/gates.pt"
+ },
+ "device": "Tesla T4",
+ "torch": "2.14.1+cu130",
+ "transformers": "5.22.1"
+}

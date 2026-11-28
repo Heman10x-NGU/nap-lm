@@ -1,0 +1,220 @@
+# Findings log
+
+Every result of this project so far, in the order it was found, with the files behind each number and the command
+that rebuilds it. Written so that someone who was not there can check it. Nothing here needs a GPU to re-derive:
+the per-item rows are saved under `results/`.
+
+Last updated 2026-11-28. Model: `Qwen/Qwen3-0.6B-Base`, revision in `naplm/core.py`. No backbone weight is ever changed.
+
+## How to read the numbers
+
+- **Item.** A 2,048-token document (8 windows of 256 tokens of WikiText-2 prose) with 6 made-up facts
+  (`The code word for the {name} archive is {word}.`) under look-alike names, then a question about one of them.
+  `naplm/facts.py` builds it.
+- **Primary measure.** Change in the log-probability of the right answer word against the untouched model on the
+  same item, in nats. Positive is better. Intervals are 95% paired bootstrap over items.
+- **Accuracy** is 20-way: is the right word the most probable of the 20 candidate words.
+- **Margin** is the right word's log-probability minus the best other planted word's.
+- **Splits.** Development = WikiText-2 `validation` with one half of the name set. Held-out = `test` with the other
+  half. The held-out split has been used exactly once (finding 2).
+- **Nap.** Re-run layers 12–15 over a finished window with two half-steps each, carry the result up through layers
+  16–27, and take the keys and values those layers would now write as candidates for layers 13–27.
+  `write` is how much of the candidate replaces the stored entry (0 = nothing, 1 = all).
+
+| Status word | Meaning |
+|---|---|
+| held-out | from the one frozen held-out run; the plan was committed first |
+| development | from validation items; can be over-optimistic when a variant was chosen among many |
+| unverified | reported by a run whose files were lost, or never re-checked |
+
+## 1. The wiring is exact (rung 0)
+
+With naps off, the harness is bit-identical to the stock cached forward. A nap with the plain writer reproduces the
+stored entries exactly. A commit with write 0 changes nothing.
+
+- Tests: `tests/test_identity.py` (a–g), `tests/test_rung1.py` (60 rows recomputed literally, bit-identical).
+- Pass on the GTX 1660 Ti (float32) and on a Colab T4 with its preinstalled torch 2.14.1 / transformers 5.22.1.
+
+## 2. No training: a nap on one window helps that window's fact; a nap on every window hurts (held-out)
+
+1,000 held-out items, T4, half precision. Plan frozen in `DESIGN.md` ("Rung 1: frozen plan") at commit `c0d35c3`
+before any held-out item existed. Base accuracy 74.9%, base log p −1.514. At write 1.0:
+
+| Arm | Change in answer log p | Accuracy (points) |
+|---|---:|---:|
+| Nap on the fact's window | **+0.0727** [+0.052, +0.093] | +2.7 [+1.4, +4.1] |
+| Nap on a fact-free window | +0.0048 [+0.003, +0.008] | −0.1 |
+| Nap on a different fact's window | −0.0094 [−0.018, −0.000] | −1.0 |
+| Random edit, same size | −0.0051 [−0.024, +0.014] | −0.9 |
+| Rescale, one factor per layer | −0.0159 [−0.019, −0.012] | −0.5 |
+| Keep direction, copy the nap's length per vector | −0.0284 [−0.042, −0.015] | −1.7 |
+| Undamped nap | +0.0360 [−0.024, +0.095] | |
+| **Nap on every window, in order** | **−0.1199** [−0.148, −0.092] | −3.3 [−5.0, −1.7] |
+
+- Claim A (a nap raises recall of the napped fact): supported.
+- Claim B (the gain beats every control head to head): supported; all six differences have lower bounds above zero.
+- Claim C (napping as a model would actually use it helps): **false**.
+- After a nap on the fact's window the other planted words lose 0.113 nats; after a nap on every window they gain
+  0.129 and the target loses 0.120. The nap raises the salience of what was napped.
+- Files: `results/test/arms/items_seed1_t4fp16.jsonl`.
+  Rebuild: `python experiments/report.py arms --split test --seed 1 --tag _t4fp16`.
+- Half precision was validated first on 200 development items: every arm's mean agrees with float32 within
+  0.0007 nats (`experiments/compare_runs.py`, files in `results/dev/arms/`).
+
+## 3. Where the every-window damage sits (held-out, computed after the fact)
+
+Same held-out file, split by the window that holds the asked-about fact. This breakdown was not in the frozen plan.
+
+| Fact's window | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Nap on the fact's window | +0.009 | +0.011 | +0.042 | +0.118 | +0.211 | +0.102 | +0.058 | +0.024 |
+| Nap on every window | +0.005 | −0.050 | −0.035 | −0.071 | +0.013 | −0.250 | −0.324 | −0.210 |
+
+Nearly all of the every-window damage is when the fact sits in the last three windows. This pattern was pointed out
+by an outside review (section 6) and re-computed here from the saved rows.
+
+## 4. Training the gates on prose does not fix recall (rung 2, development)
+
+92,160 gate values (per layer 13–27, for K and V, per dimension: `keep = sigmoid(w1*cand + w2*old + b)`), trained
+on next-token loss over WikiText-103 prose with the model frozen. 1M tokens, lr 1e-1, one T4 session.
+
+| Arm (development) | Prose: loss gain, nats per token (128 documents) | Recall: change in answer log p (200 items) |
+|---|---:|---:|
+| Trained nap gates, every window | +0.00524 [+0.00484, +0.00566] | **−0.107** [−0.136, −0.079] |
+| Untrained nap, every window, write 1.0 | +0.00032 [+0.00000, +0.00063] | −0.113 [−0.175, −0.053] |
+| Untrained nap, every window, write 0.25 | +0.00034 [+0.00027, +0.00042] | −0.020 [−0.035, −0.005] |
+| "Learned rescale" control, same lr 1e-1 | −0.150 (**broken**, see below) | −4.205 (**broken**) |
+
+- **The gates opened.** Mean keep ended at 0.83–0.91 for K and 0.76–0.87 for V, so they write roughly 10–25% of
+  the candidate. Per-layer table: `python experiments/rung2_eval.py report --split dev`.
+- **Recall got worse by as much as an untrained full-strength nap.** By the rule in `DESIGN.md`, rung 2 is not
+  passed on development data.
+- **The control at the shared learning rate is broken.** Its loss jumped by 1.88 nats at the first Adam step and
+  never recovered. No comparison against it means anything.
+- **The prose gain is probably not from the nap (unverified).** A control at its own learning rate (1e-3) reached
+  +0.00420 [+0.00354, +0.00485] after 100k tokens, where the nap gates had +0.00144 at the same point. Its 1M-token
+  run was lost when Colab terminated the session after 3h19m. Only printed lines survive, in
+  `results/rung2/logs/control_tune_partial.log`.
+- The prose gain is flat across windows 1–7 (+0.0045 to +0.0060), which looks like a recalibration of attention
+  and not like memory building up.
+
+Known weaknesses of this run:
+
+| Weakness | Consequence |
+|---|---|
+| `tests/test_gates.py` test f was written after the VM was lost and has never been run | the streaming forward with non-constant gates is checked only at constant gates (test b) |
+| The literal re-read of the trained gates was queued and lost | the trained-gate numbers rest on the streaming path alone |
+| Both learning rates were picked on the same development prose set that is reported | prose numbers slightly optimistic |
+| Nap lr 1e-1 is the top of the range tried; loss still falling at the end | neither lr nor length is tuned |
+| Per-dimension gates on stored keys | keys are stored after the rotary position rotation, so a gate that differs between paired dimensions breaks the rotation (raised by the outside review; not yet fixed) |
+| A fixed per-dimension RMS scale was added to the gate inputs | departure from `DESIGN.md`, measured on training documents 0–3 |
+
+- Code: `naplm/gates.py`, `naplm/data.py`, `experiments/rung2_train.py`, `experiments/rung2_eval.py`.
+- Tests a–e passed on the T4: `results/rung2/logs/test_gates.log`.
+- Checkpoints and training logs: `results/rung2/train/*/`. Rows: `results/dev/rung2/`.
+- Job scripts as run: `results/rung2/logs/*.sh`. `chain2.sh` finishes the lost tuned-control run.
+
+## 5. What makes every-window napping hurt, and one variant that does not (development)
+
+`experiments/ablate.py`, 200 development items (seed 1), T4, half precision, write 1.0 unless named. Each variant
+changes one thing about the untrained nap. Base accuracy 77.0%, log p −1.329.
+
+| Variant | Every window: answer | 95% CI | Margin | Accuracy (pp) | Fact in windows 0–4 | Fact in windows 5–7 | Fact's window only: answer | 95% CI |
+|---|---:|---|---:|---:|---:|---:|---:|---|
+| default (layers 12–15, K and V, layers 13–27 rewritten) | −0.1130 | [−0.175, −0.053] | −0.352 | +1.0 | +0.022 | −0.257 | +0.0418 | [+0.000, +0.083] |
+| write 0 | +0.0001 | [−0.001, +0.001] | +0.001 | +0.0 | −0.000 | +0.001 | −0.0001 | [−0.001, +0.001] |
+| write 0.25 | −0.0192 | [−0.035, −0.004] | −0.069 | +2.0 | +0.013 | −0.054 | +0.0100 | [−0.001, +0.021] |
+| K only | +0.0002 | [−0.044, +0.043] | −0.064 | +2.0 | +0.027 | −0.028 | +0.0970 | [+0.055, +0.138] |
+| V only | −0.1303 | [−0.173, −0.089] | −0.326 | −2.5 | −0.019 | −0.249 | −0.0788 | [−0.104, −0.054] |
+| independent prefix | −0.0880 | [−0.143, −0.034] | −0.327 | +0.0 | +0.010 | −0.192 | +0.0418 | [+0.000, +0.083] |
+| independent prefix, K only | +0.0198 | [−0.024, +0.062] | −0.004 | +2.0 | +0.023 | +0.017 | +0.0970 | [+0.055, +0.138] |
+| independent prefix, V only | −0.1225 | [−0.161, −0.085] | −0.364 | −1.5 | −0.026 | −0.225 | −0.0788 | [−0.104, −0.054] |
+| rewrite layers 13–15 only | −0.1293 | [−0.178, −0.082] | −0.326 | −0.5 | +0.019 | −0.286 | −0.0352 | [−0.061, −0.010] |
+| rewrite layers 16–19 only | +0.0032 | [−0.029, +0.034] | −0.037 | +1.0 | +0.027 | −0.022 | +0.0491 | [+0.024, +0.075] |
+| rewrite layers 20–23 only | −0.0035 | [−0.014, +0.008] | −0.024 | +2.5 | −0.003 | −0.004 | +0.0006 | [−0.009, +0.010] |
+| rewrite layers 24–27 only | +0.0125 | [−0.003, +0.028] | +0.031 | +0.0 | −0.017 | +0.044 | +0.0202 | [+0.003, +0.037] |
+| rewrite layers 16–27 only | +0.0147 | [−0.022, +0.051] | −0.025 | +2.5 | +0.010 | +0.019 | +0.0748 | [+0.039, +0.110] |
+| rewrite layers 20–27 only | +0.0119 | [−0.005, +0.028] | +0.008 | +1.5 | −0.015 | +0.041 | +0.0239 | [+0.007, +0.040] |
+| bidirectional nap | −0.4114 | [−0.586, −0.249] | −0.505 | −5.5 | −0.384 | −0.441 | −0.9487 | [−1.159, −0.756] |
+| bidirectional nap, V only | −0.1078 | [−0.185, −0.032] | −0.539 | −3.5 | −0.017 | −0.204 | −0.0730 | [−0.118, −0.030] |
+| bidirectional nap, independent prefix | −0.4115 | [−0.590, −0.245] | −0.471 | −3.0 | −0.449 | −0.372 | −0.9487 | [−1.159, −0.756] |
+| bidirectional nap, write 0.25 | −0.0324 | [−0.087, +0.019] | −0.085 | −1.0 | +0.032 | −0.101 | −0.2754 | [−0.337, −0.220] |
+| nap layers 4–7 | −0.1643 | [−0.281, −0.048] | −0.447 | −3.5 | −0.256 | −0.067 | −0.0310 | [−0.088, +0.029] |
+| nap layers 7–10 | −0.2223 | [−0.300, −0.151] | −0.330 | −2.5 | −0.261 | −0.181 | −0.0602 | [−0.105, −0.014] |
+| nap layers 8–11 | −0.2353 | [−0.308, −0.165] | −0.401 | −3.5 | −0.272 | −0.197 | −0.1082 | [−0.167, −0.047] |
+| **nap layers 16–19** | **+0.0530** | [+0.013, +0.094] | −0.058 | +1.5 | +0.044 | +0.063 | +0.0529 | [+0.014, +0.094] |
+| nap layers 20–23 | +0.0022 | [−0.007, +0.011] | +0.035 | +1.5 | +0.004 | +0.001 | +0.0176 | [+0.009, +0.026] |
+
+Definitions of the options are in the docstring of `experiments/ablate.py`. "Independent prefix" means every
+window is read and napped against the untouched history and all are rewritten at once, so naps cannot build on
+naps. "Bidirectional" means that during the nap only, a window's tokens may attend to later tokens of the same window.
+
+What this shows:
+
+- **The damage is in the values, in layers 13–15.** Rewriting V alone costs −0.130; rewriting only layers 13–15
+  costs −0.129; both are as bad as the full nap. Rewriting K alone costs nothing on every window (+0.000) and more
+  than doubles the single-window gain (+0.097 against +0.042).
+- **Naps building on naps explain little.** Independent prefix: −0.088 against −0.113, and the late-window damage
+  is still −0.192.
+- **A bidirectional nap is far worse** (−0.41 on every window, −0.95 on the fact's window). The frozen model has
+  never read with that mask.
+- **Earlier nap layers are worse.** 4–7, 7–10 and 8–11 all lose 0.16–0.24.
+- **Napping layers 16–19 is the only variant whose every-window interval excludes zero** (+0.053, [+0.013, +0.094]).
+  It is one of 23 variants on 200 items, its lower bound is small, and the margin over the other planted words did
+  not improve (−0.058). It is a candidate, not a result.
+
+Checks that the script measures what rung 1 measured:
+
+- `default` reproduces rung 1 on the same items (−0.1130 against −0.1131; +0.0418 against +0.0416; the residual is
+  half-precision noise). `write 0` matches the untouched model.
+- `tests/test_ablate.py`, float32, two items: `default` and `write 0.25` match the saved rung-1 float32 rows to
+  8.7e-6 nats on both arms, and write-0 runs of three other code paths (nap layers 7–10, nap layers 20–23,
+  bidirectional with independent prefix) return the untouched model to 2.5e-6. Run once on a GTX 1660 Ti.
+
+Files: `results/dev/ablate/items_seed1.jsonl`, `run_seed1.json`, `report_seed1.md`.
+Rebuild: `python experiments/ablate.py report --seed 1`. Run time: 2,812 s for 200 items (14.1 s per item, 47 rows).
+
+### 5b. Confirmation on fresh items
+
+A second pass on 400 new validation items (seed 2, never scored before), `--configs confirm`. The claim under test
+was written into `experiments/ablate.py` before the run: napping layers 16–19 on every window raises the answer
+log-probability, lower bound above zero. Six new combinations are run alongside for reading only
+(layers 16–19 with K only, V only, independent prefix; nap layers 14–17 and 18–21; K only with layers 16–27).
+
+**Status: running when this file was written.** Results will be added here whatever they show.
+
+## 6. Outside review (Gemini 4 Neon, 2026-11-28)
+
+Asked whether "weight-space programming" (an LLM writing weight edits directly) should be used on the gates.
+
+| What it said | What the data then showed |
+|---|---|
+| Do not use it on the 92,160 raw gate values; run cheap no-training ablations first | followed; section 5 is those ablations |
+| Every-window damage is concentrated in windows 5–7 | confirmed (section 3) |
+| Guess: the nap corrupts keys (name-to-word binding) and refines values | **reversed**: V is the damage, K is harmless or helpful |
+| Guess: the late-window cliff is naps compounding on a drifting prefix | **mostly wrong**: independent prefix removes only about a fifth of the damage |
+| Prose loss is the wrong training target; the rescale control will pick up a domain shift | consistent with section 4 (gates opened, recall did not improve, tuned control gained on prose) |
+| Per-dimension gates on post-rotation keys break rotary pairs | accepted on inspection; not yet fixed |
+| The causal mask during the nap is a ceiling; try a bidirectional nap | tried; far worse without training |
+| Try other nap layers | tried; 16–19 is the candidate in section 5 |
+
+Its account of the weight-space-programming papers has not been re-read here and is not relied on.
+
+## 7. Open items
+
+- Section 5b result, then a decision on whether anything is worth a held-out run. A held-out run of a new claim
+  needs fresh held-out items (a new seed), a plan committed first, and a second fact template with answer words
+  that were not used for selection.
+- Finish the tuned control of section 4 (`results/rung2/logs/chain2.sh`), run test f and the literal re-read.
+- If gates are trained again: one scalar per head (or V only / K only) so the rotary pairs stay intact; a training
+  target that contains recall, not only prose.
+- Not done: any run on Qwen3-1.7B; any trained adapter (rung 3).
+
+## 8. Hardware and run notes
+
+- All experiment runs since the rung-1 development grid are on Colab T4 (free tier). Half precision with the final
+  norm and output head in float32; validated in section 2.
+- Sessions can be terminated by the server (one was, after 3h19m) and provisioning can be refused for a while
+  afterwards. Jobs pull their result rows back every 5 minutes.
+- Timings: rung-1 held-out 2.6 s per item (19 rows); ablations 14.1 s per item (47 rows); gate training 4.2 s per
+  2,048-token document in float32 with deterministic mode.
