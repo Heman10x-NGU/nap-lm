@@ -391,7 +391,7 @@ Rebuild: `python experiments/ablate.py report --split test --seed 2`.
 
 #### Set 2: template B, test split, seed 3, 1,000 items (held-out)
 
-**Status: running when this was written.**
+**Status: not run.** Provisioning a Colab T4 failed from 20:38 UTC on 2026-11-28 ("Service Unavailable"; the free-tier cap after about 4.5 hours of sessions that day), and no other accelerator is available on the account. H3 and H4 are untested on held-out items. The template B evidence is development only (section 5e).
 
 ## 6. Outside review (Gemini 4 Neon, 2026-11-28)
 
