@@ -2,7 +2,7 @@
 
 **Can a frozen language model improve its own notes by re-reading what it just read?**
 
-Status: the wiring tests pass; the no-training test has its held-out result (below); training the gates on prose did not fix recall; a set of no-training variants has found where the damage comes from and one candidate that avoids it, now being checked on fresh items. Every finding, with its files and the command that rebuilds it, is logged in [FINDINGS.md](FINDINGS.md).
+Status: the wiring tests pass; the no-training test has its held-out result (below); training the gates on prose did not fix recall; a set of no-training variants has found where the damage comes from and one candidate that avoids it, which held up on fresh items. Every finding, with its files and the command that rebuilds it, is logged in [FINDINGS.md](FINDINGS.md).
 
 ## The idea in plain words
 
@@ -57,8 +57,11 @@ Development data only, so read these as leads. Details and full tables are in [F
 - **The damage comes from rewriting the values, in layers 13–15.** Rewriting only the keys costs nothing when every
   chunk is napped (+0.000 nats) and more than doubles the gain from napping a single chunk (+0.097 against +0.042).
 - **Letting the nap look both ways inside a chunk is far worse** (−0.41 nats). A frozen model has never read that way.
-- **One candidate:** re-running layers 16–19 in place of 12–15 is the only variant of 23 where napping every chunk
-  raised recall (+0.053 nats, interval [+0.013, +0.094], 200 items). It is being checked on 400 fresh items.
+- **Re-running layers 16–19 in place of 12–15 makes every-chunk napping help.** It was the only variant of 23 with a
+  positive interval on the first 200 items (+0.053 nats), and it held on 400 fresh items (+0.043 nats, interval
+  [+0.011, +0.076]). The effect is small and the accuracy interval still includes zero.
+- **Layers 14–17 look stronger** on those fresh items (+0.078 nats and +3.5 accuracy points on every chunk), but they
+  were first seen there. A third check with size-matched controls is running.
 
 ## How we will know
 

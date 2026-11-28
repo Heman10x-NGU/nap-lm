@@ -17,6 +17,9 @@ whether the every-window nap stops hurting:
   bidir     during the nap only, tokens of the window may attend to later tokens of the same window
             (the nap as designed re-reads with the same left-to-right view, so it can add depth but no new context)
   lo, hi    which layers are re-run with two half-steps (default 12..15)
+  edit      "nap": write the nap's candidate. Controls that use no information from the extra pass except sizes:
+            "random" (old + noise with the norm of the nap's change, per vector), "renorm" (old direction, the
+            candidate's length, per vector), "rescale" (old times one factor per layer). As in rung 1 (naplm/core.py).
 
 Uses validation-split items only. Nothing here touches the held-out split. Scored exactly as rung 1.
 """
@@ -27,6 +30,7 @@ import argparse
 import json
 import sys
 import time
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,7 +44,7 @@ from naplm import core  # noqa: E402
 from naplm.facts import WINDOW, WORDS, make_item  # noqa: E402
 
 N = core.N_LAYERS
-D = {"lo": 12, "hi": 16, "kv": "both", "commit": None, "prefix": "seq", "bidir": False, "write": 1.0}
+D = {"lo": 12, "hi": 16, "kv": "both", "commit": None, "prefix": "seq", "bidir": False, "write": 1.0, "edit": "nap"}
 CONFIGS = {
     "default": {},                                           # must reproduce rung 1's nap_all and nap_fact
     "write0": {"write": 0.0},                                # must equal base
@@ -59,7 +63,21 @@ CONFIGS = {
     "nap16-19_indep": {"lo": 16, "hi": 20, "prefix": "indep"},
     "nap14-17": {"lo": 14, "hi": 18}, "nap18-21": {"lo": 18, "hi": 22},
     "K_commit16-27": {"kv": "K", "commit": [16, 28]},
+    # Third pass, added after reading seed 2 (nap16-19 held up; nap14-17 and nap16-19_K were stronger there, but they
+    # were first seen on seed 2, so they are leads until checked). Run on fresh items, seed 3.
+    "nap14-17_K": {"lo": 14, "hi": 18, "kv": "K"}, "nap14-17_V": {"lo": 14, "hi": 18, "kv": "V"},
+    "nap13-16": {"lo": 13, "hi": 17}, "nap15-18": {"lo": 15, "hi": 19},
+    "nap14-17_random": {"lo": 14, "hi": 18, "edit": "random"}, "nap14-17_renorm": {"lo": 14, "hi": 18, "edit": "renorm"},
+    "nap14-17_rescale": {"lo": 14, "hi": 18, "edit": "rescale"},
 }
+# The check on fresh validation items (seed 3). Stated before that run. Claims under test, all for a nap on every
+# window, answer log-probability, lower bound of the 95% interval above zero:
+#   1. "nap14-17" against the untouched model;  2. "nap16-19_K" against the untouched model;
+#   3. "nap14-17" against each of "nap14-17_random", "nap14-17_renorm", "nap14-17_rescale" (the gain is not
+#      reproduced by an edit of the same size that uses nothing else from the extra pass).
+# The rest are for reading.
+CONFIRM3 = ("default,nap16-19,nap14-17,nap16-19_K,nap14-17_random,nap14-17_renorm,nap14-17_rescale,nap14-17_K,"
+            "nap14-17_V,nap13-16,nap15-18")
 # The check on fresh validation items (seed 2). Stated before that run: the claim under test is that "nap16-19",
 # napping on every window, raises the answer log-probability (lower bound above zero); the rest are for reading.
 CONFIRM = ("default,K_only,indep_K,commit16-27,nap16-19,nap16-19_K,nap16-19_V,nap16-19_indep,nap14-17,nap18-21,"
@@ -139,6 +157,16 @@ def blend(old, cand, cfg):
     return out
 
 
+def control(old, cand, cfg, seed):
+    """The candidate to write: the nap's, or a control built from the old entries and the nap's sizes only."""
+    if cfg["edit"] == "nap":
+        return cand
+    old = {l: old[l] for l in cand}
+    if cfg["edit"] == "random":
+        return core.random_edit(old, cand, seed)
+    return {"renorm": core.renorm_edit, "rescale": core.rescale_edit}[cfg["edit"]](old, cand)
+
+
 def cut(cache, a, b):
     """Positions [a, b) of every held layer; None where nothing is held or the slice is empty."""
     return [None if kv is None or b <= a else (kv[0][..., a:b, :], kv[1][..., a:b, :]) for kv in cache]
@@ -167,7 +195,7 @@ def nap_every_window(model, item, cache, hs, cfg):
             prefix = cut(cache, 0, s)
         prefix[lo] = cut(cache, 0, s)[lo]                 # layer lo is never rewritten
         cand = nap(model, hs[lo][:, s:e], s, prefix, lo, cfg["hi"], cfg["bidir"])
-        c = append(c, blend(old, cand, cfg))
+        c = append(c, blend(old, control(old, cand, cfg, zlib.crc32(item.item_id.encode()) + s), cfg))
     h, _ = read_up(model, hs[lo + 1][:, n:], c, n, lo + 1)
     return score(model, h[:, -1], item)
 
@@ -178,6 +206,7 @@ def nap_one_window(model, item, cache, hs, cfg, w):
     lo, s, e = cfg["lo"], w * WINDOW, (w + 1) * WINDOW
     old = {l: (cache[l][0][..., s:e, :], cache[l][1][..., s:e, :]) for l in range(lo + 1, N)}
     cand = nap(model, hs[lo][:, s:e], s, cut(cache, 0, s), lo, cfg["hi"], cfg["bidir"])
+    cand = control(old, cand, cfg, zlib.crc32(item.item_id.encode()) + s)
     c = append(cut([None] * (lo + 1) + cache[lo + 1:], 0, s), blend(old, cand, cfg))
     h, _ = read_up(model, hs[lo + 1][:, e:], c, e, lo + 1)
     return score(model, h[:, -1], item)
@@ -186,7 +215,7 @@ def nap_one_window(model, item, cache, hs, cfg, w):
 def run(args):
     model, _ = core.load_model(dtype=args.dtype)
     cfg0 = json.loads((ROOT / "experiments" / "config.json").read_text(encoding="utf-8"))
-    names = list(CONFIGS) if args.configs == "all" else (CONFIRM if args.configs == "confirm" else args.configs).split(",")
+    names = list(CONFIGS) if args.configs == "all" else {"confirm": CONFIRM, "confirm3": CONFIRM3}.get(args.configs, args.configs).split(",")
     out = ROOT / "results" / "dev" / "ablate" / f"items_seed{args.seed}{args.tag}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     have = {json.loads(x)["item_id"] for x in open(out, encoding="utf-8")} if out.exists() else set()
@@ -239,6 +268,19 @@ def report(args):
         print(f"| {name} | {pa['mean']:+.4f} | [{pa['ci95'][0]:+.3f}, {pa['ci95'][1]:+.3f}] | {am.mean():+.3f} | "
               f"{100 * aa.mean():+.1f} | {(a - b)[tw <= 4].mean():+.3f} | {(a - b)[tw >= 5].mean():+.3f} | "
               f"{pf['mean']:+.4f} | [{pf['ci95'][0]:+.3f}, {pf['ci95'][1]:+.3f}] |")
+    print()
+    for x, y in [("nap14-17", "nap14-17_random"), ("nap14-17", "nap14-17_renorm"), ("nap14-17", "nap14-17_rescale"),
+                 ("nap14-17", "nap16-19"), ("nap14-17", "default")]:
+        if all(any(r["cfg"] == c for r in recs[0]["rows"]) for c in (x, y)):
+            for arm, label in [("nap_all", "every window"), ("nap_fact", "the fact's window")]:
+                p = core.paired(col(y, arm), col(x, arm))
+                print(f"{x} minus {y}, {label}: {p['mean']:+.4f} [{p['ci95'][0]:+.3f}, {p['ci95'][1]:+.3f}]")
+    print()
+    print("Accuracy among the 20 words, change against base in points (95% paired bootstrap):")
+    for name in [c for c in CONFIGS if any(x["cfg"] == c for x in recs[0]["rows"])]:
+        ps = [core.paired(ba, col(name, arm, lambda row, r: row["acc"])) for arm in ("nap_all", "nap_fact")]
+        print(f"  {name}: every window {100 * ps[0]['mean']:+.1f} [{100 * ps[0]['ci95'][0]:+.1f}, {100 * ps[0]['ci95'][1]:+.1f}]"
+              f"   the fact's window {100 * ps[1]['mean']:+.1f} [{100 * ps[1]['ci95'][0]:+.1f}, {100 * ps[1]['ci95'][1]:+.1f}]")
 
 
 def main():

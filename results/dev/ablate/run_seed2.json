@@ -1,0 +1,113 @@
+{
+ "configs": {
+  "default": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "K_only": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "K",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "indep_K": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "K",
+   "commit": null,
+   "prefix": "indep",
+   "bidir": false,
+   "write": 1.0
+  },
+  "commit16-27": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "both",
+   "commit": [
+    16,
+    28
+   ],
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap16-19": {
+   "lo": 16,
+   "hi": 20,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap16-19_K": {
+   "lo": 16,
+   "hi": 20,
+   "kv": "K",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap16-19_V": {
+   "lo": 16,
+   "hi": 20,
+   "kv": "V",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap16-19_indep": {
+   "lo": 16,
+   "hi": 20,
+   "kv": "both",
+   "commit": null,
+   "prefix": "indep",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap14-17": {
+   "lo": 14,
+   "hi": 18,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "nap18-21": {
+   "lo": 18,
+   "hi": 22,
+   "kv": "both",
+   "commit": null,
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  },
+  "K_commit16-27": {
+   "lo": 12,
+   "hi": 16,
+   "kv": "K",
+   "commit": [
+    16,
+    28
+   ],
+   "prefix": "seq",
+   "bidir": false,
+   "write": 1.0
+  }
+ },
+ "dtype": "torch.float16",
+ "n": 400,
+ "device": "Tesla T4",
+ "torch": "2.14.1+cu130"
+}

@@ -27,3 +27,29 @@ Change against base, nats (95% paired bootstrap). 'early' = asked-about fact in 
 | nap8-11 | -0.2353 | [-0.308, -0.165] | -0.401 | -3.5 | -0.272 | -0.197 | -0.1082 | [-0.167, -0.047] |
 | nap16-19 | +0.0530 | [+0.013, +0.094] | -0.058 | +1.5 | +0.044 | +0.063 | +0.0529 | [+0.014, +0.094] |
 | nap20-23 | +0.0022 | [-0.007, +0.011] | +0.035 | +1.5 | +0.004 | +0.001 | +0.0176 | [+0.009, +0.026] |
+
+
+Accuracy among the 20 words, change against base in points (95% paired bootstrap):
+  default: every window +1.0 [-2.5, +4.5]   the fact's window +1.5 [-1.5, +4.5]
+  write0: every window +0.0 [+0.0, +0.0]   the fact's window +0.0 [+0.0, +0.0]
+  write0.25: every window +2.0 [+0.5, +4.0]   the fact's window +2.0 [+0.5, +4.0]
+  K_only: every window +2.0 [-1.0, +5.0]   the fact's window +2.5 [+0.0, +5.0]
+  V_only: every window -2.5 [-5.5, +0.5]   the fact's window -1.5 [-4.0, +1.0]
+  indep: every window +0.0 [-3.5, +3.5]   the fact's window +1.5 [-1.5, +4.5]
+  indep_K: every window +2.0 [-0.5, +5.0]   the fact's window +2.5 [+0.0, +5.0]
+  indep_V: every window -1.5 [-4.5, +1.5]   the fact's window -1.5 [-4.0, +1.0]
+  commit13-15: every window -0.5 [-3.0, +2.0]   the fact's window +0.5 [-2.0, +3.0]
+  commit16-19: every window +1.0 [-1.5, +3.5]   the fact's window +3.0 [+1.0, +5.5]
+  commit20-23: every window +2.5 [+0.0, +5.0]   the fact's window +2.0 [+0.0, +4.5]
+  commit24-27: every window +0.0 [+0.0, +0.0]   the fact's window +1.0 [+0.0, +2.5]
+  commit16-27: every window +2.5 [+0.0, +5.0]   the fact's window +3.5 [+1.0, +6.5]
+  commit20-27: every window +1.5 [+0.0, +3.5]   the fact's window +1.0 [-1.0, +3.0]
+  bidir: every window -5.5 [-11.0, +0.0]   the fact's window -16.5 [-22.0, -11.0]
+  bidir_V: every window -3.5 [-7.5, +0.5]   the fact's window -3.0 [-7.0, +1.0]
+  bidir_indep: every window -3.0 [-9.0, +3.0]   the fact's window -16.5 [-22.0, -11.0]
+  bidir_write0.25: every window -1.0 [-4.0, +2.0]   the fact's window -5.0 [-8.5, -2.0]
+  nap4-7: every window -3.5 [-9.0, +2.0]   the fact's window -1.5 [-5.0, +2.0]
+  nap7-10: every window -2.5 [-6.0, +1.0]   the fact's window -4.0 [-7.0, -1.5]
+  nap8-11: every window -3.5 [-7.5, +0.5]   the fact's window -3.5 [-7.0, -0.5]
+  nap16-19: every window +1.5 [-1.5, +4.5]   the fact's window +1.5 [-1.5, +4.5]
+  nap20-23: every window +1.5 [+0.0, +3.5]   the fact's window +1.0 [+0.0, +2.5]

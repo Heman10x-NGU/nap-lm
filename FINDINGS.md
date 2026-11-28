@@ -174,12 +174,57 @@ Checks that the script measures what rung 1 measured:
 Files: `results/dev/ablate/items_seed1.jsonl`, `run_seed1.json`, `report_seed1.md`.
 Rebuild: `python experiments/ablate.py report --seed 1`. Run time: 2,812 s for 200 items (14.1 s per item, 47 rows).
 
-### 5b. Confirmation on fresh items
+### 5b. Confirmation on fresh items: the layers 16–19 nap holds up (development, seed 2)
 
-A second pass on 400 new validation items (seed 2, never scored before), `--configs confirm`. The claim under test
-was written into `experiments/ablate.py` before the run: napping layers 16–19 on every window raises the answer
-log-probability, lower bound above zero. Six new combinations are run alongside for reading only
-(layers 16–19 with K only, V only, independent prefix; nap layers 14–17 and 18–21; K only with layers 16–27).
+400 new validation items (seed 2, never scored before), `--configs confirm`. The claim under test was written into
+`experiments/ablate.py` before the run and is in commit `c4c787c`: napping layers 16–19 on every window raises the
+answer log-probability, lower bound above zero. Base accuracy 72.5%, log p −1.516.
+
+| Variant | Every window: answer | 95% CI | Margin | Accuracy (pp) | Fact in windows 0–4 | Fact in windows 5–7 | Fact's window only: answer | 95% CI |
+|---|---:|---|---:|---:|---:|---:|---:|---|
+| default (layers 12–15) | −0.1616 | [−0.210, −0.115] | −0.377 | −2.5 [−5.2, +0.2] | −0.060 | −0.323 | +0.0373 | [+0.003, +0.071] |
+| K only | −0.0142 | [−0.049, +0.019] | −0.089 | −0.5 | −0.013 | −0.016 | +0.0961 | [+0.063, +0.129] |
+| independent prefix, K only | +0.0105 | [−0.025, +0.045] | −0.008 | +1.2 | −0.003 | +0.032 | +0.0961 | [+0.063, +0.129] |
+| rewrite layers 16–27 only | −0.0235 | [−0.054, +0.006] | −0.042 | −0.2 | −0.033 | −0.008 | +0.0682 | [+0.040, +0.096] |
+| **nap layers 16–19 (the claim)** | **+0.0430** | [+0.011, +0.076] | −0.040 | +1.5 [−0.8, +3.8] | +0.032 | +0.060 | +0.0730 | [+0.045, +0.102] |
+| nap layers 16–19, K only | +0.0710 | [+0.040, +0.102] | −0.005 | +2.5 [+0.2, +5.0] | +0.051 | +0.104 | +0.0430 | [+0.017, +0.070] |
+| nap layers 16–19, V only | −0.0274 | [−0.038, −0.016] | −0.036 | +0.5 | −0.017 | −0.044 | +0.0312 | [+0.024, +0.039] |
+| nap layers 16–19, independent prefix | +0.0556 | [+0.023, +0.089] | −0.022 | +1.8 | +0.040 | +0.081 | +0.0730 | [+0.045, +0.102] |
+| nap layers 14–17 | +0.0782 | [+0.043, +0.114] | +0.016 | +3.5 [+1.2, +6.0] | +0.065 | +0.099 | +0.1716 | [+0.139, +0.204] |
+| nap layers 18–21 | −0.0217 | [−0.037, −0.006] | +0.005 | +1.5 | −0.031 | −0.007 | −0.0232 | [−0.037, −0.009] |
+| K only, rewrite layers 16–27 | −0.0003 | [−0.028, +0.027] | −0.036 | +0.0 | −0.017 | +0.026 | +0.0694 | [+0.042, +0.097] |
+
+- **The claim held.** Layers 16–19, every window: +0.043 [+0.011, +0.076] on items it had never seen, against
+  +0.053 [+0.013, +0.094] on seed 1. With no training, napping every window can raise recall of planted facts.
+- **It is a small effect and not yet a clean one.** The accuracy interval includes zero (+1.5 [−0.8, +3.8]) and the
+  margin over the other planted words is slightly negative (−0.040): the other planted words rise too.
+- **The original layers 12–15 design fails again** (−0.162), so the difference between the designs is real:
+  layers 14–17 minus layers 12–15, every window, is +0.240 [+0.189, +0.293].
+- **Two variants were stronger on these items, but were first seen here, so they are leads:**
+  - nap layers 14–17: every window +0.078 [+0.043, +0.114], accuracy +3.5 [+1.2, +6.0], margin +0.016; on the
+    fact's window alone +0.172 [+0.139, +0.204], accuracy +7.0 [+4.2, +10.0]. Against layers 16–19 on every
+    window: +0.035 [+0.007, +0.063].
+  - nap layers 16–19, K only: every window +0.071 [+0.040, +0.102], accuracy +2.5 [+0.2, +5.0].
+- **The values are again where harm comes from** (layers 16–19, V only: −0.027 on every window).
+- **Nothing here has a size-matched control yet.** Rung 1 showed the single-window gain is not reproduced by a
+  random or length-only edit of the same size; that has not been shown for any every-window variant.
+
+Files: `results/dev/ablate/items_seed2.jsonl`, `run_seed2.json`, `report_seed2.md`.
+Rebuild: `python experiments/ablate.py report --seed 2`. Run time: 2,495 s for 400 items (6.2 s per item, 23 rows).
+
+### 5c. Third check, with size-matched controls (development, seed 3)
+
+400 new validation items (seed 3), `--configs confirm3`. Claims written into `experiments/ablate.py` (`CONFIRM3`)
+and committed before the run. All are for a nap on every window, answer log-probability, lower bound of the 95%
+interval above zero:
+
+1. nap layers 14–17 beats the untouched model;
+2. nap layers 16–19 with K only beats the untouched model;
+3. nap layers 14–17 beats each of three edits of the same size that use nothing else from the extra pass:
+   random noise with the norm of the nap's change, old direction with the candidate's length, one rescale per layer.
+
+Also run, for reading: layers 14–17 with K only and V only, layers 13–16 and 15–18, and the earlier variants.
+`tests/test_ablate.py` now also checks that the control edits reproduce rung 1's `renorm` and `rescale` arms.
 
 **Status: running when this file was written.** Results will be added here whatever they show.
 
@@ -196,13 +241,13 @@ Asked whether "weight-space programming" (an LLM writing weight edits directly) 
 | Prose loss is the wrong training target; the rescale control will pick up a domain shift | consistent with section 4 (gates opened, recall did not improve, tuned control gained on prose) |
 | Per-dimension gates on post-rotation keys break rotary pairs | accepted on inspection; not yet fixed |
 | The causal mask during the nap is a ceiling; try a bidirectional nap | tried; far worse without training |
-| Try other nap layers | tried; 16–19 is the candidate in section 5 |
+| Try other nap layers | tried; 16–19 held up on fresh items (section 5b), 14–17 is a stronger lead |
 
 Its account of the weight-space-programming papers has not been re-read here and is not relied on.
 
 ## 7. Open items
 
-- Section 5b result, then a decision on whether anything is worth a held-out run. A held-out run of a new claim
+- Section 5c result, then a decision on whether anything is worth a held-out run. A held-out run of a new claim
   needs fresh held-out items (a new seed), a plan committed first, and a second fact template with answer words
   that were not used for selection.
 - Finish the tuned control of section 4 (`results/rung2/logs/chain2.sh`), run test f and the literal re-read.

@@ -13,5 +13,5 @@ experiments/config_dev_extra.json
 # left over from testing the report merge option
 results/dev/rung2/summary_lrcheck_lr1e-1_lrcheck_lr3e-2.json
 # written while a run is in progress; committed when the run is complete
-results/dev/ablate/items_seed2.jsonl
-results/dev/ablate/run_seed2.json
+results/dev/ablate/items_seed3.jsonl
+results/dev/ablate/run_seed3.json

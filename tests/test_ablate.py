@@ -61,6 +61,16 @@ for i in range(2):
             print(f"   {name:16s} nap_all {a:.6f}  nap_fact {f:.6f}  (base {base:.6f}; diffs {abs(a - base):.1e}, {abs(f - base):.1e})",
                   flush=True)
             worst = max(worst, abs(a - base), abs(f - base))
+        # the size-only control edits, on the fact's window, must reproduce rung 1's renorm and rescale arms
+        for name in ["renorm", "rescale"]:
+            cfg = {**A.D, "edit": name}
+            f = A.nap_one_window(model, item, cache, hs, cfg, item.target_window)["logp"]
+            rf = ref(rec, name, 1.0)
+            print(f"   edit {name:8s} nap_fact {f:.6f} (saved {rf:.6f}, diff {abs(f - rf):.1e})", flush=True)
+            worst = max(worst, abs(f - rf))
+        f = A.nap_one_window(model, item, cache, hs, {**A.D, "edit": "random"}, item.target_window)["logp"]
+        print(f"   edit random   nap_fact {f - base:+.4f} (rung 1 with its own noise: {ref(rec, 'random', 1.0) - base:+.4f}; not asserted)",
+              flush=True)
         for name in ["K_only", "V_only", "indep", "commit16-19", "bidir", "nap7-10"]:
             cfg = {**A.D, **A.CONFIGS[name]}
             a = A.nap_every_window(model, item, cache, hs, cfg)["logp"]
@@ -69,3 +79,4 @@ for i in range(2):
     print(f"   {time.perf_counter() - t0:.0f}s", flush=True)
 print(f"worst |diff| on the exact checks: {worst:.2e}")
 print("PASS" if worst < 1e-3 else "FAIL")
+sys.exit(0 if worst < 1e-3 else 1)
